@@ -1,18 +1,30 @@
 """The local web server."""
 
+import collections
 import json
 import os
+import threading
+import time
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
+from . import model as model_mod
 from . import notes as notes_mod
 
 MAX_BODY = 64 * 1024
+NOTE_CHARS = 1200
+KEEP_ASKS = 20
+NO_NOTE = "No note is about this."
 PAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
-MODEL = {"name": "Qwen/Qwen3-1.7B", "state": "starting", "line": ""}
+
+DEMO_QUESTIONS = [
+    "What is my day rate at Quernby Bakery?",
+    "What is the phone number of Dapplecot School?",
+    "When does Tolmie Shoes pay my invoice?",
+]
 
 FILES = {
-    "/": ("index.html", "text/html; charset=utf-8"),
     "/page.js": ("page.js", "text/javascript; charset=utf-8"),
     "/look.css": ("look.css", "text/css; charset=utf-8"),
 }
@@ -27,15 +39,64 @@ def display_path(folder):
     return folder
 
 
-def state(folder):
-    found, skipped = notes_mod.read_notes(folder)
+def page_html(demo):
+    with open(os.path.join(PAGE_DIR, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    buttons = ""
+    if demo:
+        buttons = "\n".join(
+            f'<button type="button" class="demo-question">{escape(q)}</button>'
+            for q in DEMO_QUESTIONS
+        )
+    return html.replace("<!-- demo-questions -->", buttons)
+
+
+def state(server):
+    found, skipped = notes_mod.read_notes(server.folder)
     return {
-        "folder": display_path(folder),
+        "folder": display_path(server.folder),
         "notes": [{"id": n["id"], "name": n["name"], "size": n["size"]} for n in found],
-        "pulled": notes_mod.read_pulled(folder),
+        "pulled": notes_mod.read_pulled(server.folder),
         "skipped": skipped,
-        "model": dict(MODEL),
+        "model": server.model.status(),
     }
+
+
+def ask(server, question):
+    started = time.monotonic()
+
+    def seconds():
+        return round(time.monotonic() - started, 2)
+
+    with server.ask_lock:
+        found, _ = notes_mod.read_notes(server.folder)
+        picked = notes_mod.pick(found, question)
+        if not picked:
+            return {"ask": 0, "answer": NO_NOTE, "notes": [], "seconds": seconds()}
+        cards = []
+        for note in picked:
+            text = note["text"].strip()
+            cards.append({
+                "id": note["id"],
+                "name": note["name"],
+                "text": text[:NOTE_CHARS],
+                "cut": len(text) > NOTE_CHARS,
+            })
+        try:
+            reply = server.model.complete(model_mod.prompt(cards, question))
+        except model_mod.ModelError as e:
+            return {"ask": 0, "answer": str(e), "notes": [], "seconds": seconds()}
+        number = server.next_ask
+        server.next_ask += 1
+        server.asks[number] = {
+            "question": question,
+            "notes": cards,
+            "answer": reply["answer"],
+            "logprobs": reply["logprobs"],
+        }
+        while len(server.asks) > KEEP_ASKS:
+            server.asks.popitem(last=False)
+        return {"ask": number, "answer": reply["answer"], "notes": cards, "seconds": seconds()}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -78,8 +139,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self._host_ok():
             return self._send(403, "Forbidden")
         path = urlsplit(self.path).path
+        if path == "/":
+            return self._send(200, page_html(self.server.demo), "text/html; charset=utf-8")
         if path == "/api/state":
-            return self._json(200, state(self.server.folder))
+            return self._json(200, state(self.server))
         if path in FILES:
             name, ctype = FILES[path]
             with open(os.path.join(PAGE_DIR, name), "rb") as f:
@@ -97,23 +160,39 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(400, "Bad request")
         if length > MAX_BODY:
             return self._send(413, "Too large")
-        self.rfile.read(length)
+        try:
+            body = json.loads(self.rfile.read(length))
+        except ValueError:
+            return self._json(400, {"error": "Bad request."})
+        if not isinstance(body, dict):
+            return self._json(400, {"error": "Bad request."})
+        path = urlsplit(self.path).path
+        if path == "/api/ask":
+            question = body.get("question")
+            if not isinstance(question, str) or not question.strip():
+                return self._json(400, {"error": "Ask a question."})
+            return self._json(200, ask(self.server, question.strip()))
         return self._send(404, "Not found")
 
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, address, folder):
+    def __init__(self, address, folder, model, demo):
         super().__init__(address, Handler)
         self.folder = folder
+        self.model = model
+        self.demo = demo
+        self.ask_lock = threading.Lock()
+        self.asks = collections.OrderedDict()
+        self.next_ask = 1
 
 
-def make_server(folder, port=8500):
+def make_server(folder, model, port=8500, demo=False):
     ports = [0] if port == 0 else range(port, port + 100)
     for p in ports:
         try:
-            return Server(("127.0.0.1", p), folder)
+            return Server(("127.0.0.1", p), folder, model, demo)
         except OSError:
             continue
     raise OSError("No free port on 127.0.0.1")

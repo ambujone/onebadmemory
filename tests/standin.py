@@ -15,6 +15,17 @@ def log(path, line):
             f.write(line + "\n")
 
 
+def control():
+    path = os.environ.get("STANDIN_CTL")
+    if not path:
+        return {}
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -23,12 +34,13 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(length)
         log(os.environ.get("STANDIN_LOG"), body.decode("utf-8"))
-        if os.environ.get("STANDIN_CRASH"):
+        ctl = control()
+        if ctl.get("crash", os.environ.get("STANDIN_CRASH")):
             os._exit(1)
-        delay = float(os.environ.get("STANDIN_DELAY", "0"))
+        delay = float(ctl.get("delay", os.environ.get("STANDIN_DELAY", "0")))
         if delay:
             time.sleep(delay)
-        answer = os.environ.get("STANDIN_ANSWER", "I do not know")
+        answer = ctl.get("answer", os.environ.get("STANDIN_ANSWER", "I do not know"))
         content = []
         for i, token in enumerate(answer.split()):
             piece = token if i == 0 else " " + token

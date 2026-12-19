@@ -2,25 +2,51 @@ import http.client
 import json
 import os
 import shutil
+import sys
 import tempfile
 import threading
+import time
 import unittest
+from unittest import mock
 
-from onebadmemory import server
+from onebadmemory import model, server
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STANDIN = os.path.join(ROOT, "tests", "standin.py")
 
 
 class ServerTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp()
+        cls.log = os.path.join(cls.tmp, "log")
+        cls.ctl_path = os.path.join(cls.tmp, "ctl.json")
+        cls.env = mock.patch.dict(os.environ, {"STANDIN_LOG": cls.log, "STANDIN_CTL": cls.ctl_path})
+        cls.env.start()
+        cls.model = model.Model("Qwen/Qwen3-1.7B", frugl=[sys.executable, STANDIN])
+        cls.model.start()
+        assert cls.model.ready.wait(10)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.model.stop()
+        cls.env.stop()
+        shutil.rmtree(cls.tmp, True)
+
     def setUp(self):
+        with open(self.log, "w", encoding="utf-8"):
+            pass
+        self.ctl()
         self.folder = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.folder, True)
         self.write("a.txt", "hello")
         self.write("sub/b.md", "world")
         self.write("<img src=x onerror=alert(1)>.txt", "boom")
-        self.httpd = server.make_server(self.folder, port=0)
+        self.httpd = server.make_server(self.folder, self.model, port=0)
         self.port = self.httpd.server_address[1]
         self.addCleanup(self.httpd.server_close)
         self.addCleanup(self.httpd.shutdown)
-        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
 
     def write(self, rel, text):
         path = os.path.join(self.folder, rel)
@@ -29,7 +55,7 @@ class ServerTest(unittest.TestCase):
             f.write(text)
 
     def request(self, method, path, body=None, headers=None, host=None):
-        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         conn.putrequest(method, path, skip_host=True)
         conn.putheader("Host", host if host is not None else f"127.0.0.1:{self.port}")
         for key, value in (headers or {}).items():
@@ -42,8 +68,23 @@ class ServerTest(unittest.TestCase):
         conn.close()
         return res.status, {k.lower(): v for k, v in res.getheaders()}, data
 
-    def post(self, path, body, headers):
-        return self.request("POST", path, body, headers)
+    def post(self, path, body, headers=None):
+        merged = {"Content-Type": "application/json"}
+        merged.update(headers or {})
+        return self.request("POST", path, body, merged)
+
+    def ctl(self, **values):
+        with open(self.ctl_path, "w", encoding="utf-8") as f:
+            json.dump(values, f)
+
+    def ask(self, question):
+        status, _, data = self.post("/api/ask", json.dumps({"question": question}).encode())
+        self.assertEqual(status, 200)
+        return json.loads(data)
+
+    def requests(self):
+        with open(self.log, encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
 
     def test_state(self):
         status, headers, data = self.request("GET", "/api/state")
@@ -57,8 +98,9 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(state["notes"][1]["size"], 5)
         self.assertEqual(state["pulled"], [])
         self.assertEqual(state["skipped"], [])
-        self.assertEqual(set(state["model"]), {"name", "state", "line"})
-        self.assertIn(state["model"]["state"], ("starting", "ready", "broken"))
+        self.assertEqual(state["model"]["name"], "Qwen/Qwen3-1.7B")
+        self.assertEqual(state["model"]["state"], "ready")
+        self.assertIn("serving", state["model"]["line"])
 
     def test_state_lists_unreadable_note_as_skipped(self):
         if os.geteuid() == 0:
@@ -86,10 +128,7 @@ class ServerTest(unittest.TestCase):
             self.assertEqual(status, 403, host)
 
     def test_post_with_foreign_origin_is_refused(self):
-        status, _, _ = self.post("/api/ask", b"{}", {
-            "Origin": "http://evil.example",
-            "Content-Type": "application/json",
-        })
+        status, _, _ = self.post("/api/ask", b"{}", {"Origin": "http://evil.example"})
         self.assertEqual(status, 403)
 
     def test_post_as_text_plain_is_refused(self):
@@ -102,19 +141,17 @@ class ServerTest(unittest.TestCase):
     def test_post_with_own_origin_and_json_passes_refusals(self):
         status, _, _ = self.post("/nowhere", b"{}", {
             "Origin": f"http://127.0.0.1:{self.port}",
-            "Content-Type": "application/json",
         })
         self.assertEqual(status, 404)
 
     def test_post_without_origin_is_allowed_past_refusals(self):
-        status, _, _ = self.post("/nowhere", b"{}", {"Content-Type": "application/json"})
+        status, _, _ = self.post("/nowhere", b"{}")
         self.assertEqual(status, 404)
 
     def test_big_body_gets_413(self):
         body = b"{" + b" " * (64 * 1024) + b"}"
         status, _, _ = self.post("/api/ask", body, {
             "Origin": f"http://127.0.0.1:{self.port}",
-            "Content-Type": "application/json",
         })
         self.assertEqual(status, 413)
 
@@ -143,3 +180,147 @@ class ServerTest(unittest.TestCase):
     def test_unknown_path_is_404(self):
         status, _, _ = self.request("GET", "/nope")
         self.assertEqual(status, 404)
+
+    def test_ask_returns_the_answer_and_the_notes_read(self):
+        self.ctl(answer="320 euros")
+        self.write("rate.txt", "My day rate at Quernby Bakery is 320 euros.")
+        self.write("other.txt", "The printer is out of ink.")
+        reply = self.ask("What is my day rate at Quernby Bakery?")
+        self.assertEqual(reply["answer"], "320 euros")
+        self.assertIsInstance(reply["ask"], int)
+        self.assertGreater(reply["ask"], 0)
+        self.assertIsInstance(reply["seconds"], float)
+        self.assertEqual(reply["notes"], [{
+            "id": "rate.txt", "name": "rate.txt",
+            "text": "My day rate at Quernby Bakery is 320 euros.", "cut": False,
+        }])
+        sent = self.requests()
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]["messages"][1]["content"], (
+            "These are my notes:\n"
+            "- My day rate at Quernby Bakery is 320 euros.\n"
+            "\n"
+            "Answer my question with the fact from my notes and nothing else. "
+            'If no note has the answer, write "I do not know".\n'
+            "\n"
+            "My question: What is my day rate at Quernby Bakery?"
+        ))
+
+    def test_ask_with_no_matching_note_does_not_call_the_model(self):
+        reply = self.ask("Who won the football match?")
+        self.assertEqual(reply["answer"], "No note is about this.")
+        self.assertEqual(reply["notes"], [])
+        self.assertEqual(reply["ask"], 0)
+        self.assertEqual(self.requests(), [])
+
+    def test_ask_needs_a_question(self):
+        for body in ({"question": ""}, {"question": "   "}, {}, {"question": 3}):
+            status, _, _ = self.post("/api/ask", json.dumps(body).encode())
+            self.assertEqual(status, 400, body)
+
+    def test_long_note_is_cut_at_1200_characters(self):
+        self.write("long.txt", "bakery " * 300)
+        reply = self.ask("bakery")
+        self.assertEqual(len(reply["notes"][0]["text"]), 1200)
+        self.assertIs(reply["notes"][0]["cut"], True)
+        sent = self.requests()
+        self.assertIn("- " + "bakery " * 171, sent[0]["messages"][1]["content"])
+        self.assertNotIn("bakery " * 200, sent[0]["messages"][1]["content"])
+
+    def test_one_question_at_a_time(self):
+        self.ctl(delay=0.4, answer="ok")
+        results = []
+
+        def run():
+            results.append(self.ask("hello"))
+
+        started = time.monotonic()
+        threads = [threading.Thread(target=run) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        elapsed = time.monotonic() - started
+        self.assertEqual(len(results), 2)
+        self.assertTrue(all(r["answer"] == "ok" for r in results))
+        self.assertGreaterEqual(elapsed, 0.75)
+
+    def test_keeps_the_last_20_asks(self):
+        for i in range(21):
+            self.ctl(answer=str(i))
+            reply = self.ask("hello")
+            self.assertEqual(reply["answer"], str(i))
+        self.assertEqual(len(self.httpd.asks), 20)
+        self.assertNotIn(1, self.httpd.asks)
+        self.assertIn(21, self.httpd.asks)
+        self.assertEqual(self.httpd.asks[21]["answer"], "20")
+
+    def test_demo_page_has_three_question_buttons(self):
+        httpd = server.make_server(self.folder, self.model, port=0, demo=True)
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+        conn = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)
+        conn.request("GET", "/")
+        html = conn.getresponse().read().decode("utf-8")
+        conn.close()
+        for q in server.DEMO_QUESTIONS:
+            self.assertIn(f'<button type="button" class="demo-question">{q}</button>', html)
+
+    def test_page_without_demo_has_no_question_buttons(self):
+        _, _, data = self.request("GET", "/")
+        self.assertNotIn(b"demo-question", data)
+
+
+class BrokenModelTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder, True)
+        with open(os.path.join(self.folder, "a.txt"), "w", encoding="utf-8") as f:
+            f.write("hello")
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.ctl_path = os.path.join(self.tmp, "ctl.json")
+        with open(self.ctl_path, "w", encoding="utf-8") as f:
+            f.write("{}")
+
+    def start(self, **ctl):
+        with open(self.ctl_path, "w", encoding="utf-8") as f:
+            json.dump(ctl, f)
+        patcher = mock.patch.dict(os.environ, {"STANDIN_CTL": self.ctl_path})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        m = model.Model("Qwen/Qwen3-1.7B", frugl=[sys.executable, STANDIN])
+        self.addCleanup(m.stop)
+        m.start()
+        self.assertTrue(m.ready.wait(10))
+        httpd = server.make_server(self.folder, m, port=0)
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+        return httpd
+
+    def ask(self, httpd):
+        conn = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=10)
+        body = json.dumps({"question": "hello"}).encode()
+        conn.request("POST", "/api/ask", body, {"Content-Type": "application/json"})
+        res = conn.getresponse()
+        data = json.loads(res.read())
+        conn.close()
+        return res.status, data
+
+    def test_slow_model_answers_with_the_error_text(self):
+        httpd = self.start(delay=2)
+        with mock.patch.object(model, "TIMEOUT", 0.5):
+            status, data = self.ask(httpd)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["answer"], "The AI did not answer. Ask again.")
+        self.assertEqual(data["notes"], [])
+        self.assertEqual(data["ask"], 0)
+
+    def test_gone_model_answers_with_the_error_text(self):
+        httpd = self.start(crash=True)
+        status, data = self.ask(httpd)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["answer"], "The AI did not answer. Ask again.")
+        self.assertEqual(data["notes"], [])

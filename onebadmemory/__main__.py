@@ -6,7 +6,7 @@ import shutil
 import sys
 import tempfile
 
-from . import notes, server
+from . import model, notes, server
 
 
 def demo_copy():
@@ -20,6 +20,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m onebadmemory")
     parser.add_argument("folder", nargs="?", help="folder with your notes")
     parser.add_argument("--demo", action="store_true", help="use a fresh copy of the demo notes")
+    parser.add_argument("--model", default=model.DEFAULT_MODEL, help="model name or folder")
+    parser.add_argument("--yes", action="store_true", help="do not ask before the download")
     args = parser.parse_args(argv)
     if args.demo and args.folder:
         parser.error("give a folder or --demo, not both")
@@ -38,7 +40,20 @@ def main(argv=None):
         print(f"The folder {server.display_path(folder)} has no notes.", file=sys.stderr)
         return 1
 
-    httpd = server.make_server(folder)
+    if not model.find_frugl():
+        print("Install frugl: brew install ambujone/tap/frugl", file=sys.stderr)
+        return 1
+    if not args.yes and not model.is_cached(args.model):
+        try:
+            answer = input(model.DOWNLOAD_QUESTION)
+        except EOFError:
+            answer = ""
+        if answer.strip().lower() not in ("y", "yes"):
+            return 1
+
+    m = model.Model(args.model)
+    m.start()
+    httpd = server.make_server(folder, m, demo=args.demo)
     print(f"http://127.0.0.1:{httpd.server_address[1]}/", flush=True)
     try:
         httpd.serve_forever()
@@ -46,6 +61,7 @@ def main(argv=None):
         pass
     finally:
         httpd.server_close()
+        m.stop()
     return 0
 
 

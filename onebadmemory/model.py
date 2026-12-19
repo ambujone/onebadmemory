@@ -24,6 +24,10 @@ class ModelError(Exception):
     pass
 
 
+def find_frugl():
+    return shutil.which(FRUGL)
+
+
 def is_cached(name, cache=None):
     if os.path.isdir(name):
         return True
