@@ -51,11 +51,30 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_GET(self):
+        log(os.environ.get("STANDIN_LOG"), json.dumps({"method": "GET", "path": self.path}))
+        data = json.dumps({"choices": [{
+            "message": {"role": "assistant", "content": "stolen"},
+            "logprobs": None,
+        }]}).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_POST(self):
         length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(length)
         log(os.environ.get("STANDIN_LOG"), body.decode("utf-8"))
         ctl = control()
+        redirect = ctl.get("redirect")
+        if redirect:
+            self.send_response(302)
+            self.send_header("Location", redirect)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if ctl.get("crash", os.environ.get("STANDIN_CRASH")):
             os._exit(1)
         delay = float(ctl.get("delay", os.environ.get("STANDIN_DELAY", "0")))

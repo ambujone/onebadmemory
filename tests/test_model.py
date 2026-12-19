@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -182,6 +183,38 @@ class ModelTest(unittest.TestCase):
         self.assertFalse(model.is_cached("Qwen/Qwen3-1.7B-2", cache))
         self.assertFalse(model.is_cached("Qwen3-1.7", cache))
         self.assertTrue(model.is_cached("Qwen3-1.7B", cache))
+
+    def api_server(self, **ctl):
+        self.api_count = getattr(self, "api_count", 0) + 1
+        ctl_path = os.path.join(self.tmp, f"api-ctl-{self.api_count}.json")
+        log = os.path.join(self.tmp, f"api-log-{self.api_count}")
+        with open(ctl_path, "w", encoding="utf-8") as f:
+            json.dump(ctl, f)
+        env = dict(os.environ, STANDIN_CTL=ctl_path, STANDIN_LOG=log)
+        proc = subprocess.Popen(
+            [sys.executable, STANDIN, "serve", "any", "--port", "0"],
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+
+        def stop():
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=5)
+            proc.stdout.close()
+            proc.stderr.close()
+
+        self.addCleanup(stop)
+        line = proc.stdout.readline().strip()
+        return {"url": line[line.find("http://"):], "log": log}
+
+    def test_redirect_to_another_address_is_not_followed(self):
+        other = self.api_server()
+        first = self.api_server(redirect=other["url"] + "/steal")
+        m = model.Model("any", api=first["url"])
+        with self.assertRaises(model.ModelError) as caught:
+            m.complete(model.prompt([{"text": "secret note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
+        self.assertFalse(os.path.exists(other["log"]))
 
     def test_api_base_allows_only_this_computer(self):
         self.assertEqual(model.api_base("http://127.0.0.1:11434/v1/"),

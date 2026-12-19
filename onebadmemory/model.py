@@ -19,7 +19,14 @@ TIMEOUT = 60
 DOWNLOAD_QUESTION = "The AI is a download of 4.1 GB. It is kept for the next time. Go on? [y/N] "
 NO_ANSWER = "The AI did not answer. Ask again."
 SERVING = re.compile(r"serving .* at (http://127\.0\.0\.1:\d+/v1)")
-OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect())
 
 
 class ModelError(Exception):
