@@ -48,6 +48,236 @@ let current = null;
 let lastPulled = [];
 let lastQuestion = "";
 let togetherIds = [];
+let flow = 0;
+
+const LIMIT = 12;
+const THREAD_DEFAULT = 0.85;
+const THREAD_DIM = 0.06;
+const THREAD_ACCENT = "201, 218, 247";
+const THREAD_RED = "242, 85, 90";
+
+function threadStrength(drop, weak, marked) {
+  if (marked) return 1;
+  if (weak || drop === null || drop === undefined) return THREAD_DEFAULT;
+  if (drop <= 0) return 0.08;
+  if (drop >= LIMIT) return 1;
+  return 0.08 + 0.92 * (drop / LIMIT);
+}
+
+const threads = {
+  notes: new Map(),
+  tear: null,
+  frame: null,
+  canvas: null,
+  ctx: null,
+};
+
+function now() {
+  return typeof performance !== "undefined" && performance.now ? performance.now() : Date.now();
+}
+
+function prefersReduced() {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function"
+    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function canvasReady() {
+  if (!threads.canvas) threads.canvas = document.getElementById("threads");
+  const canvas = threads.canvas;
+  if (!canvas || typeof canvas.getContext !== "function") return null;
+  if (typeof window === "undefined" || !document.documentElement) return null;
+  if (!threads.ctx) threads.ctx = canvas.getContext("2d");
+  return threads.ctx ? canvas : null;
+}
+
+function threadTarget(id, value) {
+  const entry = threads.notes.get(id);
+  if (!entry) return;
+  entry.target = value;
+  if (prefersReduced() || typeof requestAnimationFrame !== "function") {
+    entry.shown = value;
+    entry.anim = null;
+    drawThreads();
+    return;
+  }
+  entry.anim = {from: entry.shown, to: value, start: now(), duration: 200};
+  kick();
+}
+
+function threadsReset(notes) {
+  threads.notes = new Map();
+  for (const note of notes) {
+    threads.notes.set(note.id, {
+      shown: THREAD_DEFAULT, target: THREAD_DEFAULT, marked: false, testing: false,
+      drop: null, weak: false, anim: null,
+    });
+  }
+  threads.tear = null;
+  drawThreads();
+}
+
+function threadsClear() {
+  threads.notes = new Map();
+  threads.tear = null;
+  drawThreads();
+}
+
+function threadsMark(ids) {
+  for (const [id, entry] of threads.notes) {
+    entry.marked = ids.includes(id);
+    if (entry.marked) threadTarget(id, 1);
+  }
+}
+
+function threadsTest(id, on) {
+  const entry = threads.notes.get(id);
+  if (!entry) return;
+  entry.testing = on;
+  threadTarget(id, on ? THREAD_DIM : (entry.marked ? 1 : threadStrength(entry.drop, entry.weak, false)));
+  drawThreads();
+}
+
+function threadsTear(ids, reverse) {
+  if (!threads.notes.size) return;
+  if (prefersReduced() || typeof requestAnimationFrame !== "function") {
+    threads.tear = null;
+    drawThreads();
+    return;
+  }
+  threads.tear = {ids: new Set(ids), start: now(), duration: 500, reverse: !!reverse};
+  kick();
+}
+
+function threadsCancelTear() {
+  threads.tear = null;
+  drawThreads();
+}
+
+function step() {
+  let active = false;
+  const t = now();
+  for (const entry of threads.notes.values()) {
+    if (!entry.anim) continue;
+    const k = Math.min(1, (t - entry.anim.start) / entry.anim.duration);
+    entry.shown = entry.anim.from + (entry.anim.to - entry.anim.from) * k;
+    if (k >= 1) {
+      entry.shown = entry.anim.to;
+      entry.anim = null;
+    } else {
+      active = true;
+    }
+  }
+  if (threads.tear) {
+    if ((t - threads.tear.start) / threads.tear.duration >= 1) threads.tear = null;
+    else active = true;
+  }
+  drawThreads();
+  return active;
+}
+
+function kick() {
+  if (threads.frame !== null) return;
+  if (typeof requestAnimationFrame !== "function") {
+    step();
+    return;
+  }
+  threads.frame = requestAnimationFrame(tick);
+}
+
+function tick() {
+  threads.frame = null;
+  if (step()) kick();
+}
+
+function threadPath(ctx, sx, sy, ex, ey, narrow, gx) {
+  if (narrow) {
+    const y1 = Math.min(ey, sy + 56);
+    ctx.moveTo(sx, sy);
+    ctx.bezierCurveTo(sx, sy + 28, gx, sy + 12, gx, y1);
+    if (ey > y1) ctx.lineTo(gx, ey);
+    ctx.quadraticCurveTo(gx + 6, ey, ex, ey);
+  } else {
+    const my = sy + (ey - sy) * 0.5;
+    ctx.moveTo(sx, sy);
+    ctx.bezierCurveTo(sx, my, ex, my, ex, ey);
+  }
+}
+
+function drawThreads() {
+  const canvas = canvasReady();
+  if (!canvas) return;
+  const ctx = threads.ctx;
+  const doc = document.documentElement;
+  const width = Math.max(doc.clientWidth || window.innerWidth || 1, 1);
+  const height = Math.max(doc.scrollHeight || 0, window.innerHeight || 0, 1);
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  if (!threads.notes.size) return;
+  const answer = document.getElementById("answer");
+  if (!answer || typeof answer.getBoundingClientRect !== "function") return;
+  const a = answer.getBoundingClientRect();
+  if (!a.width && !a.height) return;
+  const ox = window.scrollX || 0;
+  const oy = window.scrollY || 0;
+  const ay = a.bottom + oy;
+  const narrow = (window.innerWidth || 0) < 900;
+  const t = now();
+  const ids = [...threads.notes.keys()];
+  const total = ids.length;
+  ids.forEach((id, index) => {
+    const entry = threads.notes.get(id);
+    const card = cardFor(id);
+    if (!entry || !card || typeof card.getBoundingClientRect !== "function") return;
+    const r = card.getBoundingClientRect();
+    if (!r.width && !r.height) return;
+    let ex, ey, gx;
+    if (narrow) {
+      gx = r.left + ox - 15;
+      ex = r.left + ox;
+      ey = r.top + oy + r.height / 2;
+    } else {
+      ex = r.left + ox + r.width / 2;
+      ey = r.top + oy;
+    }
+    const sx = narrow
+      ? a.left + ox + Math.min(a.width / 2, 28)
+      : a.left + ox + a.width * ((index + 1) / (total + 1));
+    const red = entry.marked;
+    const strength = entry.testing ? THREAD_DIM : entry.shown;
+    const rgb = red ? THREAD_RED : THREAD_ACCENT;
+    const alpha = red ? 0.95 : Math.max(0.05, Math.min(1, strength));
+    const lineWidth = red ? 2.6 : 1 + 1.8 * strength;
+    const tear = threads.tear && threads.tear.ids.has(id) ? threads.tear : null;
+    ctx.beginPath();
+    if (tear) {
+      const p = Math.min(1, Math.max(0, (t - tear.start) / tear.duration));
+      const k = tear.reverse ? 1 - p : p;
+      const lx = sx + (ex - sx) * k;
+      const ly = ay + (ey - ay) * k * k;
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx, ly + (ey - ly) * 0.5, ex, ey);
+    } else {
+      threadPath(ctx, sx, ay, ex, ey, narrow, gx);
+    }
+    ctx.strokeStyle = "rgba(" + rgb + ", " + alpha.toFixed(3) + ")";
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = "round";
+    ctx.stroke();
+  });
+}
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("resize", drawThreads);
+  window.addEventListener("load", drawThreads);
+}
+if (typeof ResizeObserver === "function" && document.body) {
+  new ResizeObserver(drawThreads).observe(document.body);
+}
 
 function updateButtons() {
   const busy = asking || testing || modelState === "starting";
@@ -172,6 +402,8 @@ function showThinking(question) {
   answer.textContent = "Thinking...";
   document.getElementById("read-count").textContent = "";
   document.getElementById("cards").replaceChildren();
+  document.getElementById("thread-hint").hidden = true;
+  threadsClear();
   document.getElementById("actions").hidden = true;
   document.getElementById("verdict").hidden = true;
   document.getElementById("weak").hidden = true;
@@ -219,7 +451,7 @@ function buildCard(note) {
   return li;
 }
 
-function showResult(data, question) {
+function showResult(data, question, returning) {
   const answer = document.getElementById("answer");
   const readCount = document.getElementById("read-count");
   document.getElementById("result").hidden = false;
@@ -234,6 +466,8 @@ function showResult(data, question) {
     answer.className = "answer message";
     answer.textContent = data.answer;
     readCount.textContent = "";
+    document.getElementById("thread-hint").hidden = true;
+    threadsClear();
     document.getElementById("actions").hidden = true;
     updateButtons();
     document.getElementById("question").focus();
@@ -245,6 +479,12 @@ function showResult(data, question) {
   readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
   const cards = document.getElementById("cards");
   for (const note of data.notes) cards.append(buildCard(note));
+  document.getElementById("thread-hint").hidden = false;
+  threadsReset(data.notes);
+  if (returning && returning.length) {
+    const ids = data.notes.filter(n => returning.includes(n.name)).map(n => n.id);
+    if (ids.length) threadsTear(ids, true);
+  }
   updateButtons();
   document.getElementById("why").focus();
 }
@@ -274,10 +514,14 @@ function showVerdict(event) {
   const why = document.getElementById("why");
   const cards = [...document.querySelectorAll("#cards .card")];
   for (const card of cards) {
+    card.classList.remove("testing");
     if (card.dataset.state === "pending") {
       card.dataset.state = "done";
       card.querySelector(".without").hidden = true;
     }
+  }
+  for (const [id, entry] of threads.notes) {
+    if (entry.testing) threadsTest(id, false);
   }
   why.hidden = true;
   document.getElementById("actions").hidden = false;
@@ -310,6 +554,7 @@ function showVerdict(event) {
         card.classList.add("faded");
       }
     }
+    threadsMark(marked);
     focusNext();
     return;
   }
@@ -331,6 +576,7 @@ function showVerdict(event) {
     for (const card of cards) {
       card.classList.add(marked.includes(card.dataset.id) ? "culprit" : "faded");
     }
+    threadsMark(marked);
     updateButtons();
     focusNext();
     return;
@@ -349,6 +595,31 @@ async function runWhy() {
     card.dataset.state = "pending";
     setPending(card);
   }
+  const order = current.notes.map(n => n.id).reverse();
+  const tested = new Set();
+  const startTest = (id) => {
+    const card = cardFor(id);
+    if (card) card.classList.add("testing");
+    threadsTest(id, true);
+  };
+  if (order.length) startTest(order[0]);
+  const endTest = (id, event) => {
+    tested.add(id);
+    const card = cardFor(id);
+    if (card) {
+      card.dataset.state = "done";
+      card.classList.remove("testing");
+      setWithoutAnswer(card, event.answer);
+    }
+    const entry = threads.notes.get(id);
+    if (entry) {
+      entry.drop = event.drop;
+      entry.weak = event.drop === null || event.drop === undefined;
+    }
+    threadsTest(id, false);
+    const next = order.find(other => !tested.has(other));
+    if (next) startTest(next);
+  };
   let verdict = null;
   try {
     let res;
@@ -371,11 +642,7 @@ async function runWhy() {
       if (event.verdict) {
         verdict = event;
       } else if (event.without.length === 1) {
-        const card = cardFor(event.without[0]);
-        if (card) {
-          card.dataset.state = "done";
-          setWithoutAnswer(card, event.answer);
-        }
+        endTest(event.without[0], event);
       }
     };
     try {
@@ -418,7 +685,11 @@ function showReasking(text, clearCards) {
   document.getElementById("back").hidden = true;
   document.getElementById("back-hint").hidden = true;
   document.getElementById("pull-together").hidden = true;
-  if (clearCards) document.getElementById("cards").replaceChildren();
+  if (clearCards) {
+    document.getElementById("cards").replaceChildren();
+    threadsClear();
+  }
+  document.getElementById("thread-hint").hidden = true;
   current = null;
   updateButtons();
   syncAskElse();
@@ -440,9 +711,13 @@ async function askAgain(question) {
 
 async function pullNotes(ids) {
   if (!current || asking || testing || !ids.length) return;
+  const my = ++flow;
   hideError();
   asking = true;
   updateButtons();
+  const leaving = ids.map(cardFor).filter(Boolean);
+  for (const card of leaving) card.classList.add("leaving");
+  threadsTear(ids, false);
   let res, data;
   try {
     res = await fetch("/api/pull", {
@@ -452,12 +727,16 @@ async function pullNotes(ids) {
     });
     data = await res.json();
   } catch (e) {
+    for (const card of leaving) card.classList.remove("leaving");
+    threadsCancelTear();
     asking = false;
     updateButtons();
     showError("The note did not move. Try again.");
     return;
   }
   if (!res.ok) {
+    for (const card of leaving) card.classList.remove("leaving");
+    threadsCancelTear();
     asking = false;
     updateButtons();
     showError(data.error || "The note did not move.");
@@ -466,18 +745,17 @@ async function pullNotes(ids) {
   const question = current.question;
   const oldAnswer = current.answer;
   const pulled = data.pulled;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const leaving = ids.map(cardFor).filter(Boolean);
-  for (const card of leaving) card.classList.add("leaving");
+  const reduce = prefersReduced();
   const gone = reduce ? Promise.resolve() : new Promise(done => setTimeout(done, 500));
   showReasking(pulled.length > 1 ? "Asking again without them" : "Asking again without it", false);
   refresh();
   const reply = await askAgain(question);
-  await gone;
-  for (const card of leaving) card.remove();
   asking = false;
+  updateButtons();
+  await gone;
+  if (flow !== my) return;
+  for (const card of leaving) card.remove();
   if (!reply) {
-    updateButtons();
     hideResult();
     showError("The question did not go through. Ask again.");
     return;
@@ -512,6 +790,8 @@ function showAfterPull(question, oldAnswer, data, pulled) {
     answer.className = "answer";
     answer.textContent = data.answer;
     readCount.textContent = "";
+    document.getElementById("thread-hint").hidden = true;
+    threadsClear();
   } else {
     current = {ask: data.ask, question: question, notes: data.notes, answer: data.answer};
     answer.className = "answer";
@@ -519,6 +799,8 @@ function showAfterPull(question, oldAnswer, data, pulled) {
     readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
     const cards = document.getElementById("cards");
     for (const note of data.notes) cards.append(buildCard(note));
+    document.getElementById("thread-hint").hidden = false;
+    threadsReset(data.notes);
   }
   syncAskElse();
   updateButtons();
@@ -541,6 +823,7 @@ async function postBack(ids) {
 
 async function putBack() {
   if (asking || testing || !lastPulled.length) return;
+  const my = ++flow;
   hideError();
   const ids = lastPulled.map(p => p.id);
   const question = lastQuestion;
@@ -553,18 +836,20 @@ async function putBack() {
     showError(reply.data.error || "The note did not move.");
     return;
   }
+  const returning = lastPulled.map(p => p.name);
   lastPulled = [];
   showReasking("Asking again with it", true);
   refresh();
   const data = await askAgain(question);
   asking = false;
+  if (flow !== my) return;
   if (!data) {
     updateButtons();
     hideResult();
     showError("The question did not go through. Ask again.");
     return;
   }
-  showResult(data, question);
+  showResult(data, question, returning);
   refresh();
 }
 
