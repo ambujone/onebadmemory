@@ -153,6 +153,22 @@ class PullBackTest(unittest.TestCase):
         self.assertEqual(self.read("pulled-out/rate-2.txt"), "older")
         self.assertEqual(self.read("pulled-out/rate-3.txt"), "new")
 
+    def test_two_notes_pulled_together_do_not_pick_the_same_new_name(self):
+        self.write("rate.txt", "the old rate")
+        self.write("rate-2.txt", "a second note")
+        self.write("pulled-out/rate.txt", "pulled earlier")
+        pulled = notes.pull_out(self.folder, ["rate.txt", "rate-2.txt"],
+                                {"rate.txt": "the old rate", "rate-2.txt": "a second note"})
+        self.assertEqual(pulled, [
+            {"id": "pulled-out/rate-2.txt", "name": "rate-2.txt"},
+            {"id": "pulled-out/rate-2-2.txt", "name": "rate-2-2.txt"},
+        ])
+        self.assertEqual(self.read("pulled-out/rate.txt"), "pulled earlier")
+        self.assertEqual(self.read("pulled-out/rate-2.txt"), "the old rate")
+        self.assertEqual(self.read("pulled-out/rate-2-2.txt"), "a second note")
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "rate.txt")))
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "rate-2.txt")))
+
     def test_changed_note_is_not_moved(self):
         self.write("rate.txt", "changed")
         with self.assertRaises(notes.NotesError) as caught:

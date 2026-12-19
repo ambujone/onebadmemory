@@ -108,12 +108,12 @@ class NotesError(Exception):
         self.status = status
 
 
-def _free_name(path):
-    if not os.path.exists(path):
+def _free_name(path, taken=()):
+    if not os.path.exists(path) and path not in taken:
         return path
     root, ext = os.path.splitext(path)
     number = 2
-    while os.path.exists(f"{root}-{number}{ext}"):
+    while os.path.exists(f"{root}-{number}{ext}") or f"{root}-{number}{ext}" in taken:
         number += 1
     return f"{root}-{number}{ext}"
 
@@ -176,6 +176,7 @@ def _move_all(moves):
 def pull_out(folder, ids, original):
     root = os.path.join(folder, PULLED)
     moves = []
+    taken = set()
     for rel in ids:
         src = os.path.join(folder, rel)
         try:
@@ -185,7 +186,9 @@ def pull_out(folder, ids, original):
             raise NotesError("This note changed. Ask again.")
         if text != original[rel]:
             raise NotesError("This note changed. Ask again.")
-        moves.append((src, _free_name(os.path.join(root, rel))))
+        dst = _free_name(os.path.join(root, rel), taken)
+        taken.add(dst)
+        moves.append((src, dst))
     _move_all(moves)
     pulled = []
     for _, dst in moves:
