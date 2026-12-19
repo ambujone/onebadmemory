@@ -176,6 +176,7 @@ class ServerTest(unittest.TestCase):
         text = data.decode("utf-8")
         for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
             self.assertNotIn(bad, text)
+        self.assertIn("Thinking...", text)
 
     def test_notes_list_is_closed_by_default(self):
         _, _, data = self.request("GET", "/")

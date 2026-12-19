@@ -120,12 +120,27 @@ function showResult(data) {
   }
 }
 
+function showThinking() {
+  const result = document.getElementById("result");
+  result.hidden = false;
+  const answer = document.getElementById("answer");
+  answer.className = "answer";
+  answer.textContent = "Thinking...";
+  document.getElementById("read-count").textContent = "";
+  document.getElementById("cards").replaceChildren();
+}
+
+function hideResult() {
+  document.getElementById("result").hidden = true;
+}
+
 async function askQuestion(question) {
   question = question.trim();
   if (!question || asking) return;
   asking = true;
   updateAsk();
   hideError();
+  showThinking();
   let res, data;
   try {
     res = await fetch("/api/ask", {
@@ -137,12 +152,14 @@ async function askQuestion(question) {
   } catch (e) {
     asking = false;
     updateAsk();
+    hideResult();
     showError("The question did not go through. Ask again.");
     return;
   }
   asking = false;
   updateAsk();
   if (!res.ok) {
+    hideResult();
     showError(data.error || "Ask a question.");
     return;
   }
