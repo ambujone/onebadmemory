@@ -2,49 +2,57 @@
 
 One bad memory made my AI lie.
 
-Ask your notes a question and a small AI answers from them. A bad note can make it lie. This page shows which note did it. Pull it out and ask again. Nothing leaves your computer.
+Ask your notes a question and a small AI answers. An old note can make it lie. This page shows which note did it. Pull it out and ask again. Nothing leaves your computer.
 
-![Demo page](docs/demo.png)
+![Demo](docs/demo.png)
 
-Nell Ashby is a made-up designer. One note says her day rate at Quernby Bakery is 320 euros, a newer one 380 euros from January. Asked her day rate, the AI answers 320 euros. Click **Why did it say that?** and the old note turns red: without it the AI says 380 euros. Click **Pull it out**: "Before: 320 euros", "Now it says 380 euros.". **Put it back** brings the note back.
+The demo is twelve notes of Nell Ashby, a made-up designer. Her Quernby Bakery day rate was 320 euros. A newer note says 380 euros from January.
 
-## Start it
+- You ask: What is my day rate at Quernby Bakery?
+- It says 320 euros.
+- You click **Why did it say that?**.
+- Each card shows what the AI says without it. The old note turns red.
+- You click **Pull it out**. The page shows Before: 320 euros and Now it says 380 euros.
+- You click **Put it back**. The old answer returns.
 
-The AI is a 4.1 GB download (kept for next time) and needs about 2.3 GB of memory. You need Python 3.9 and frugl.
+You need Python 3.9 and frugl. frugl runs on a Mac with Apple silicon here. Linux with an NVIDIA GPU was not tried. The AI downloads 4.1 GB and needs about 2.3 GB of memory.
 
+    # installs frugl
     brew install ambujone/tap/frugl
+    # gets the code
+    git clone https://github.com/ambujone/onebadmemory
+    # enters the folder
+    cd onebadmemory
+    # runs the demo
     python3 -m onebadmemory --demo
+
+It prints an address for the browser.
+
+With your own notes:
+
     python3 -m onebadmemory ~/notes
 
-The second uses twelve made-up demo notes, the third your .txt and .md files. It prints the address.
+For a server that runs here, such as Ollama, add `--api`:
 
-## How it finds the cause
+    python3 -m onebadmemory ~/notes --api http://localhost:11434/v1
 
-It asks the question again once per note it read, without that note. For each note it measures how much less likely the answer became without it, from the probabilities the model gives each word. A note is clear when the drop is 12 or more: that note made the AI say it. If no note is clear, it checks whether two notes holding the fact are needed together, or the same answer comes with no notes.
+Only addresses on this computer work. A server that does not say how sure it is gives a weaker test. It was tested with a stand-in server, not Ollama.
 
-## Measured
+We tried 24 made-up cases on an Apple M4 Mac with 16 GB, macOS 27.2, Qwen/Qwen3-1.7B and frugl 0.5.10.
 
-Twenty-four made-up cases of 3 to 6 notes ran once on a Mac with an Apple M4 and 16 GB, macOS 27.2, Qwen/Qwen3-1.7B, frugl 0.5.10. Full results: results.md.
+| What we tried | How often it worked | What it means |
+|---|---|---|
+| One note turned red. | It was right in all 17 cases. | It was the source. |
+| A note was marked that was not the source. | It was wrong in 1 of 29 marked notes. | This is the worst mistake: a note about plates and glasses changed "18 pounds" to "18" and was marked too. |
+| An old and new note. | It gave the old answer in 10 of 10 cases and the right one after the pull in 9 of 10. | The pull let the AI find the new answer. |
+| An old note alone. | It gave the old answer in 5 of 5 cases and the right one after the pull in 0 of 5. | This is not a failure and not a success. No other note had the right answer, so the AI had nothing to answer from. |
 
-- A red note held the fact of the answer: 17 of 17.
-- The worst mistake, a marked note not holding the fact: 1 of 29 (plates and glasses turned "18 pounds" into "18").
-- Two notes saying the same gave "More than one note says this.": 5 of 5.
-- Old and new note (10 cases): old answer 10 of 10, right answer after the pull 9 of 10. Old note alone (5 cases): old answer 5 of 5, right answer after the pull 0 of 5.
-- Nothing out of date (4 cases): right 4 of 4.
-- Notes read: 3 to 5, 4 middle. Seconds: answer 0.48 to 2.54 (0.71), test 1.52 to 6.65 (2.29).
+An answer takes about 0.7 seconds and the test about 2.3 seconds (middle values). Every case is in [results.md](results.md).
 
-Before this code, a throwaway test tried 40 made-up questions: 20 of 20 plain ones were right, 17 of 20 with an out of date note gave the out of date answer, the largest drop on the source note. Not this build's numbers.
+- The page finds the note the answer came from. It does not know if the note is right. You decide. If the answer was right, pulling the note out makes it worse.
+- With an old and a new note, the AI may take either. Nobody can promise which. Tested with short made-up notes and direct questions sharing words with the note. Not tested: long notes, questions needing two notes, other words, other languages.
+- It finds notes by words, so a note with other words for the same thing is not found. Pull out takes the note out of what the AI reads. Nothing is removed from a trained model. Each case ran once. Nobody outside uses it yet.
 
-## Limits
+It uses [frugl](https://github.com/ambujone/frugl). Leaving a source out to test it is known: [ContextCite](https://github.com/MadryLab/context-cite), AttriBoT and larpie. This program adds a loop for a person with files: see the note, pull it out, ask again and put it back.
 
-- It finds the note the answer came from. It does not know if the note is right. You decide. If the answer was right and you pull that note out, the next answer gets worse. Put it back.
-- If two notes say the same thing, no single one is the source. The page says so and can pull them out together.
-- With an old and a new note the AI sometimes takes the old one and sometimes the new one. Nobody can promise which.
-- Tested with short made-up notes and direct questions sharing words with the note. Not tested: long notes, questions needing two notes, other words, other languages.
-- It finds notes by words. A note using other words for the same thing is not found.
-- Pull out takes the note out of what the AI reads. Nothing is removed from inside a trained model.
-- Tested on one Mac (Apple M4, 16 GB) with the default model. Linux with an NVIDIA GPU is untried. Each case ran once. Nobody outside uses it yet.
-
-## Earlier work and others
-
-frugl runs the model, by the same author. Testing a source by leaving it out is known: ContextCite, AttriBoT and larpie. New here is the loop for a person with files: see the note, pull it out, ask again and put it back. The spec was written with another AI assistant, the code through Fireworks Nexus. MIT license, author Ambuj A.
+The specification was written with another AI assistant. The code was written by open models through Fireworks Nexus. docs/BUILD.md tells how it went.
