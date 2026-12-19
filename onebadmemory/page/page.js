@@ -330,7 +330,7 @@ function showVerdict(event) {
 }
 
 async function runWhy() {
-  if (!current || testing || !current.ask) return;
+  if (!current || asking || testing || !current.ask) return;
   testing = true;
   updateButtons();
   hideError();
@@ -338,59 +338,58 @@ async function runWhy() {
     card.dataset.state = "pending";
     setPending(card);
   }
-  let res;
-  try {
-    res = await fetch("/api/why", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({ask: current.ask}),
-    });
-  } catch (e) {
-    testing = false;
-    updateButtons();
-    showError("The test did not go through. Ask again.");
-    return;
-  }
-  if (!res.ok) {
-    testing = false;
-    updateButtons();
-    showError("Ask again.");
-    return;
-  }
   let verdict = null;
-  const take = (line) => {
-    const event = JSON.parse(line);
-    if (event.verdict) {
-      verdict = event;
-    } else if (event.without.length === 1) {
-      const card = cardFor(event.without[0]);
-      if (card) {
-        card.dataset.state = "done";
-        setWithoutAnswer(card, event.answer);
-      }
-    }
-  };
   try {
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    while (true) {
-      const chunk = await reader.read();
-      if (chunk.done) break;
-      buffer += decoder.decode(chunk.value, {stream: true});
-      let index;
-      while ((index = buffer.indexOf("\n")) >= 0) {
-        const line = buffer.slice(0, index).trim();
-        buffer = buffer.slice(index + 1);
-        if (line) take(line);
-      }
+    let res;
+    try {
+      res = await fetch("/api/why", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ask: current.ask}),
+      });
+    } catch (e) {
+      showError("The test did not go through. Ask again.");
+      return;
     }
-    if (buffer.trim()) take(buffer.trim());
-  } catch (e) {
-    verdict = null;
+    if (!res.ok) {
+      showError("Ask again.");
+      return;
+    }
+    const take = (line) => {
+      const event = JSON.parse(line);
+      if (event.verdict) {
+        verdict = event;
+      } else if (event.without.length === 1) {
+        const card = cardFor(event.without[0]);
+        if (card) {
+          card.dataset.state = "done";
+          setWithoutAnswer(card, event.answer);
+        }
+      }
+    };
+    try {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const chunk = await reader.read();
+        if (chunk.done) break;
+        buffer += decoder.decode(chunk.value, {stream: true});
+        let index;
+        while ((index = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, index).trim();
+          buffer = buffer.slice(index + 1);
+          if (line) take(line);
+        }
+      }
+      if (buffer.trim()) take(buffer.trim());
+    } catch (e) {
+      verdict = null;
+    }
+  } finally {
+    testing = false;
+    updateButtons();
   }
-  testing = false;
-  updateButtons();
   showVerdict(verdict || {verdict: "unfinished", notes: [], weak: false});
 }
 
@@ -431,6 +430,8 @@ async function askAgain(question) {
 async function pullNotes(ids) {
   if (!current || asking || testing || !ids.length) return;
   hideError();
+  asking = true;
+  updateButtons();
   let res, data;
   try {
     res = await fetch("/api/pull", {
@@ -440,18 +441,20 @@ async function pullNotes(ids) {
     });
     data = await res.json();
   } catch (e) {
+    asking = false;
+    updateButtons();
     showError("The note did not move. Try again.");
     return;
   }
   if (!res.ok) {
+    asking = false;
+    updateButtons();
     showError(data.error || "The note did not move.");
     return;
   }
   const question = current.question;
   const oldAnswer = current.answer;
   const pulled = data.pulled;
-  asking = true;
-  updateButtons();
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const leaving = ids.map(cardFor).filter(Boolean);
   for (const card of leaving) card.classList.add("leaving");
@@ -530,14 +533,16 @@ async function putBack() {
   hideError();
   const ids = lastPulled.map(p => p.id);
   const question = lastQuestion;
+  asking = true;
+  updateButtons();
   const reply = await postBack(ids);
   if (!reply.ok) {
+    asking = false;
+    updateButtons();
     showError(reply.data.error || "The note did not move.");
     return;
   }
   lastPulled = [];
-  asking = true;
-  updateButtons();
   showReasking("Asking again with it", true);
   refresh();
   const data = await askAgain(question);
@@ -555,7 +560,11 @@ async function putBack() {
 async function putBackOne(id) {
   if (asking || testing) return;
   hideError();
+  asking = true;
+  updateButtons();
   const reply = await postBack([id]);
+  asking = false;
+  updateButtons();
   if (!reply.ok) {
     showError(reply.data.error || "The note did not move.");
     return;

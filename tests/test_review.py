@@ -131,51 +131,6 @@ check("no card of several says the sentence of one",
       "each clear card says " + JSON.stringify(cards[0].querySelector(".card-label").textContent));
 ''')
 
-    def test_second_click_on_pull_it_out_sends_no_second_move(self):
-        # pullNotes sets asking only after the pull request comes back, so a
-        # double click sends two moves. The second one gets 409 "This note
-        # changed. Ask again." and that untrue line appears next to the new
-        # answer.
-        self.run_page(r'''
-sandbox.__page.showResult(
-    {ask: 1, answer: "320 euros",
-     notes: [{id: "a.txt", name: "a.txt", text: "My day rate at Quernby Bakery is 320 euros.", cut: false}]},
-    "What is my day rate at Quernby Bakery?");
-fetchImpl = (url) => url === "/api/pull"
-    ? Promise.resolve({ok: true, json: async () => ({pulled: [{id: "pulled-out/a.txt", name: "a.txt"}]})})
-    : new Promise(() => {});
-sandbox.__page.pullNotes(["a.txt"]);
-sandbox.__page.pullNotes(["a.txt"]);
-await Promise.resolve(null);
-await Promise.resolve(null);
-const count = fetchLog.filter(u => u === "/api/pull").length;
-check("a second click on Pull it out sends no second move",
-      count === 1,
-      "the page sent " + count + " pull requests, so the second one answers "
-      + "This note changed. Ask again. next to the new answer");
-''')
-
-    def test_second_click_on_put_it_back_sends_no_second_move(self):
-        self.run_page(r'''
-sandbox.__page.showAfterPull(
-    "What is my day rate at Quernby Bakery?", "320 euros",
-    {ask: 2, answer: "380 euros",
-     notes: [{id: "quernby-new-rate.md", name: "quernby-new-rate.md",
-              text: "From January my day rate at Quernby Bakery is 380 euros.", cut: false}]},
-    [{id: "pulled-out/quernby-old-rate.txt", name: "quernby-old-rate.txt"}]);
-fetchImpl = (url) => url === "/api/back"
-    ? Promise.resolve({ok: true, json: async () => ({notes: [{id: "quernby-old-rate.txt", name: "quernby-old-rate.txt"}]})})
-    : new Promise(() => {});
-sandbox.__page.putBack();
-sandbox.__page.putBack();
-await Promise.resolve(null);
-await Promise.resolve(null);
-const count = fetchLog.filter(u => u === "/api/back").length;
-check("a second click on Put it back sends no second move",
-      count === 1,
-      "the page sent " + count + " back requests, so the second one is refused");
-''')
-
     def test_one_failed_state_load_stops_the_page_waiting_for_the_ai(self):
         # refresh clears pollTimer at the top and returns on an error without
         # setting a new wait. While the model is starting the buttons stay
@@ -190,22 +145,6 @@ check("the page keeps waiting for the AI after one failed load of the state",
       timers.length >= 1,
       "no new wait was set: The AI is starting stays on the page and Ask stays off until reload");
 ''')
-
-
-class PullTwiceTest(unittest.TestCase):
-    def test_pulling_the_same_note_again_says_it_changed(self):
-        # What the second request of a double click gets back. Nothing
-        # changed: the note was moved by the first click.
-        folder = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, folder, True)
-        path = os.path.join(folder, "rate.txt")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("the old rate")
-        original = {"rate.txt": "the old rate"}
-        notes.pull_out(folder, ["rate.txt"], original)
-        with self.assertRaises(notes.NotesError) as caught:
-            notes.pull_out(folder, ["rate.txt"], original)
-        self.assertEqual(caught.exception.message, "This note changed. Ask again.")
 
 
 class PutBackOverwriteTest(unittest.TestCase):

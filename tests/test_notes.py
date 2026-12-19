@@ -160,6 +160,14 @@ class PullBackTest(unittest.TestCase):
         self.assertEqual(self.read("rate.txt"), "changed")
         self.assertFalse(os.path.exists(os.path.join(self.folder, "pulled-out")))
 
+    def test_pulling_the_same_note_again_says_it_changed(self):
+        self.write("rate.txt", "the old rate")
+        original = {"rate.txt": "the old rate"}
+        notes.pull_out(self.folder, ["rate.txt"], original)
+        with self.assertRaises(notes.NotesError) as caught:
+            notes.pull_out(self.folder, ["rate.txt"], original)
+        self.assertEqual(caught.exception.message, "This note changed. Ask again.")
+
     def test_two_notes_of_which_one_changed_are_both_not_moved(self):
         self.write("a.txt", "same")
         self.write("b.txt", "changed")
