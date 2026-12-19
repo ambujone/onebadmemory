@@ -277,6 +277,7 @@ function showVerdict(event) {
   weak.hidden = !event.weak;
   if (event.verdict === "one" || event.verdict === "several") {
     verdict.hidden = true;
+    document.getElementById("actions").hidden = true;
     const marked = event.notes;
     const ordered = [];
     for (const id of marked) {

@@ -280,6 +280,16 @@ class ServerTest(unittest.TestCase):
         self.assertIn("@media (prefers-reduced-motion: reduce)", css)
         self.assertIn("transition: none", css)
 
+    def test_no_empty_button_space_after_verdict_one_or_several(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        block = re.search(r"(?m)^#actions \{[^}]*\}", css).group(0)
+        self.assertNotIn("min-height", block)
+        _, _, js_data = self.request("GET", "/page.js")
+        js = js_data.decode("utf-8")
+        branch = re.search(r'event\.verdict === "one" \|\| event\.verdict === "several"\) \{[^}]*', js).group(0)
+        self.assertIn('document.getElementById("actions").hidden = true;', branch)
+
     def test_culprit_card_is_red_and_others_fade(self):
         _, _, data = self.request("GET", "/look.css")
         css = data.decode("utf-8")
