@@ -290,6 +290,26 @@ check("with the note back the whole path is drawn",
       "the full path is " + drawn.length + " points of " + wide.length);
 ''')
 
+    def test_the_thread_hint_comes_only_after_the_test(self):
+        self.run_page(r'''
+await sandbox.__page.refresh();
+makeCard("a.txt");
+makeCard("b.txt");
+sandbox.__page.showResult(
+    {ask: 1, answer: "320 euros",
+     notes: [{id: "a.txt", name: "a.txt", text: "one", cut: false},
+             {id: "b.txt", name: "b.txt", text: "two", cut: false}]},
+    "q");
+check("the hint is hidden before the test",
+      byId("thread-hint").hidden === true, "shown before the test");
+sandbox.__page.showVerdict({verdict: "unclear", notes: [], weak: false});
+check("the hint comes after the test",
+      byId("thread-hint").hidden === false, "hidden after the test");
+sandbox.__page.showVerdict({verdict: "unknown", notes: [], weak: false});
+check("the hint stays hidden when no test ran",
+      byId("thread-hint").hidden === true, "shown without a test");
+''')
+
     def test_the_page_keeps_asking_for_the_state_after_a_failed_load(self):
         self.run_page(r'''
 await sandbox.__page.refresh();

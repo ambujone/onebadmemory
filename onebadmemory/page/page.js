@@ -617,7 +617,7 @@ function showResult(data, question, returning) {
   showAnswer(data.answer);
   readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
   fillCards(data.notes);
-  document.getElementById("thread-hint").hidden = false;
+  document.getElementById("thread-hint").hidden = true;
   threadsReset(data.notes);
   if (returning && returning.length) {
     const ids = data.notes.filter(n => returning.includes(n.name)).map(n => n.id);
@@ -661,6 +661,7 @@ function showVerdict(event) {
   for (const [id, entry] of threads.notes) {
     if (entry.testing) threadsTest(id, false);
   }
+  document.getElementById("thread-hint").hidden = cards.length <= 1 || event.verdict === "unknown";
   why.hidden = true;
   document.getElementById("actions").hidden = false;
   weak.hidden = !event.weak;
@@ -945,7 +946,7 @@ function showAfterPull(question, oldAnswer, data, pulled) {
     showAnswer("Now it says " + withPeriod(data.answer));
     readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
     fillCards(data.notes);
-    document.getElementById("thread-hint").hidden = false;
+    document.getElementById("thread-hint").hidden = true;
     threadsReset(data.notes);
   }
   syncAskElse();
