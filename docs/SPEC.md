@@ -123,7 +123,7 @@ The page gets `Content-Security-Policy: default-src 'self'` and `X-Content-Type-
 
 One page, no framework, works at 400 px width and with the keyboard. Words that a person understands who has never used AI. A note that the AI read may be called a "memory" on the page where that is clear. Files are always "notes". No "context", "token", "retrieval" or "attribution".
 
-1. Top: "Ask your notes" and "12 notes in ~/notes". A box and a button **Ask**. In the demo three questions to click.
+1. Top: "Ask your notes" and "15 notes in ~/notes". A box and a button **Ask**. In the demo three questions to click.
 2. The answer in large type. Under it **Why did it say that?** and "It read 4 notes."
 3. The notes that it read as cards. During the test each card shows "Asking without this note..." and then what the AI says without it. The note that the answer came from turns red.
 4. On the red card: "This note made it say that. Is it out of date?" and **Pull it out**.

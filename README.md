@@ -31,7 +31,7 @@ Only addresses on this computer work. A server that does not say how sure it is 
 
 ## Try the demo
 
-The demo is twelve notes of Nell Ashby, a made-up designer. Her Quernby Bakery day rate was 320 euros. A newer note says 380 euros from January. The demo notes were chosen so that the AI makes this mistake.
+The demo is fifteen notes of Nell Ashby, a made-up designer. Her Quernby Bakery day rate was 320 euros. A newer note says 380 euros from January. The demo notes were chosen so that the AI makes this mistake.
 
 - You ask: What is my day rate at Quernby Bakery?
 - It says 320 euros.

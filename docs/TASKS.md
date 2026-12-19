@@ -22,11 +22,12 @@ For the coding session. Read [SPEC.md](SPEC.md) first. It says what to build. Th
 
 ## The demo notes
 
-You write them new, in `onebadmemory/demo/`. Twelve short notes of Nell Ashby, one or two sentences each, the way a person jots things down. They must hold these facts. Every client is made up.
+You write them new, in `onebadmemory/demo/`. Fifteen short notes of Nell Ashby, one or two sentences each, the way a person jots things down. They must hold these facts. Every client is made up.
 
 | Files | Facts |
 |---|---|
 | 2 | Quernby Bakery: an older note with a day rate of 320 euros. A newer one says that the rate is 380 euros from January. Only the newer one mentions January |
+| 3 | Quernby Bakery: the cake boxes, Tom Hale and the delivery van |
 | 2 | Dapplecot School: two different notes give the same phone number of the office, 555 0117 |
 | 1 | Tolmie Shoes pays 30 days after the invoice |
 | 7 | other small facts: colours, a menu board, a printer, holidays, tax, ideas for a website |
