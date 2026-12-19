@@ -1,6 +1,7 @@
 import http.client
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -200,6 +201,58 @@ class ServerTest(unittest.TestCase):
         css = data.decode("utf-8")
         self.assertEqual(css.count("b91c26"), 1)
         self.assertNotIn("var(--red)", css)
+
+    def test_look_uses_one_font(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        self.assertNotIn("Georgia", css)
+        self.assertEqual(css.count("font-family"), 2)
+        self.assertIn("sans-serif", css.split("font-family")[1].split(";")[0])
+
+    def test_no_text_smaller_than_15_px(self):
+        _, _, data = self.request("GET", "/look.css")
+        sizes = [float(x) for x in re.findall(r"font-size:\s*([\d.]+)rem", data.decode("utf-8"))]
+        self.assertTrue(sizes)
+        self.assertGreaterEqual(min(sizes), 0.9)
+
+    def test_card_names_are_not_in_capitals(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        block = css[css.index(".card-name {"):css.index("}", css.index(".card-name {"))]
+        self.assertNotIn("uppercase", block)
+        self.assertNotIn("text-transform", block)
+
+    def test_demo_questions_are_white_cards(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        block = css[css.index(".demo-question {"):css.index("}", css.index(".demo-question {"))]
+        self.assertIn("background: var(--card)", block)
+
+    def test_result_comes_right_under_the_box(self):
+        httpd = server.make_server(self.folder, self.model, port=0, demo=True)
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        threading.Thread(target=httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
+        conn = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=5)
+        conn.request("GET", "/")
+        html = conn.getresponse().read().decode("utf-8")
+        conn.close()
+        self.assertIn('<body data-demo="1">', html)
+        self.assertIn("<h2>Ask something else</h2>", html)
+        self.assertLess(html.index('id="ask-form"'), html.index('id="result"'))
+        self.assertLess(html.index('id="result"'), html.index('id="ask-else"'))
+        self.assertLess(html.index('id="ask-else"'), html.index('class="demo-question"'))
+
+    def test_page_without_demo_is_not_marked_demo(self):
+        _, _, data = self.request("GET", "/")
+        self.assertNotIn(b'data-demo="1"', data)
+
+    def test_demo_first_line_names_nell_ashby(self):
+        _, _, data = self.request("GET", "/page.js")
+        js = data.decode("utf-8")
+        self.assertIn("demo notes of", js)
+        self.assertIn("Nell Ashby, a made-up designer", js)
+        self.assertIn("summary.title = state.folder", js)
 
     def test_unknown_path_is_404(self):
         status, _, _ = self.request("GET", "/nope")

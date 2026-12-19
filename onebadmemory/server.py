@@ -45,6 +45,7 @@ def page_html(demo):
         html = f.read()
     buttons = ""
     if demo:
+        html = html.replace("<body>", '<body data-demo="1">')
         buttons = '<div class="demo-questions">\n' + "\n".join(
             f'<button type="button" class="demo-question" disabled>{escape(q)}</button>'
             for q in DEMO_QUESTIONS

@@ -25,14 +25,18 @@
 <input id="question" name="question" type="text" autocomplete="off" placeholder="Ask about your notes">
 <button id="ask" type="submit" disabled>Ask</button>
 </form>
-<!-- demo-questions -->
 <p id="ai-status" hidden></p>
 <p id="error" hidden></p>
 <section id="result" hidden aria-live="polite">
+<p id="asked" class="asked"></p>
 <p id="answer" class="answer"></p>
 <p id="read-count"></p>
 <ul id="cards"></ul>
 </section>
+<div id="ask-else" hidden>
+<h2>Ask something else</h2>
+</div>
+<!-- demo-questions -->
 <section id="pulled-section" hidden>
 <h2>Pulled out notes</h2>
 <ul id="pulled"></ul>

@@ -21,6 +21,7 @@ function listItem(name, small) {
   return li;
 }
 
+const DEMO = document.body.dataset.demo === "1";
 let asking = false;
 let modelState = "starting";
 let pollTimer = null;
@@ -42,10 +43,21 @@ function hideError() {
   document.getElementById("error").hidden = true;
 }
 
+function syncAskElse() {
+  const shown = !document.getElementById("result").hidden;
+  document.getElementById("ask-else").hidden = !(DEMO && shown);
+}
+
 function fillNotes(state) {
   const count = state.notes.length;
-  document.getElementById("count").textContent =
-    count + (count === 1 ? " note in " : " notes in ") + state.folder;
+  const summary = document.getElementById("count");
+  if (DEMO) {
+    summary.textContent = count + (count === 1 ? " demo note of " : " demo notes of ")
+      + "Nell Ashby, a made-up designer";
+    summary.title = state.folder;
+  } else {
+    summary.textContent = count + (count === 1 ? " note in " : " notes in ") + state.folder;
+  }
   fill("notes", state.notes.map(n => listItem(n.name, size(n.size))));
   if (state.skipped.length) {
     document.getElementById("skipped-section").hidden = false;
@@ -95,11 +107,30 @@ async function refresh() {
   updateAsk();
 }
 
-function showResult(data) {
+function showThinking(question) {
+  const result = document.getElementById("result");
+  result.hidden = false;
+  document.getElementById("asked").textContent = question;
+  const answer = document.getElementById("answer");
+  answer.className = "answer";
+  answer.textContent = "Thinking...";
+  document.getElementById("read-count").textContent = "";
+  document.getElementById("cards").replaceChildren();
+  syncAskElse();
+}
+
+function hideResult() {
+  document.getElementById("result").hidden = true;
+  syncAskElse();
+}
+
+function showResult(data, question) {
   const answer = document.getElementById("answer");
   const readCount = document.getElementById("read-count");
   document.getElementById("result").hidden = false;
+  document.getElementById("asked").textContent = question;
   document.getElementById("cards").replaceChildren();
+  syncAskElse();
   if (!data.notes.length) {
     answer.className = "answer message";
     answer.textContent = data.answer;
@@ -120,27 +151,13 @@ function showResult(data) {
   }
 }
 
-function showThinking() {
-  const result = document.getElementById("result");
-  result.hidden = false;
-  const answer = document.getElementById("answer");
-  answer.className = "answer";
-  answer.textContent = "Thinking...";
-  document.getElementById("read-count").textContent = "";
-  document.getElementById("cards").replaceChildren();
-}
-
-function hideResult() {
-  document.getElementById("result").hidden = true;
-}
-
 async function askQuestion(question) {
   question = question.trim();
   if (!question || asking) return;
   asking = true;
   updateAsk();
   hideError();
-  showThinking();
+  showThinking(question);
   let res, data;
   try {
     res = await fetch("/api/ask", {
@@ -163,7 +180,7 @@ async function askQuestion(question) {
     showError(data.error || "Ask a question.");
     return;
   }
-  showResult(data);
+  showResult(data, question);
   refresh();
 }
 
