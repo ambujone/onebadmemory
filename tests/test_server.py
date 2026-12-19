@@ -280,6 +280,14 @@ class ServerTest(unittest.TestCase):
         self.assertIn("@media (prefers-reduced-motion: reduce)", css)
         self.assertIn("transition: none", css)
 
+    def test_no_note_left_after_a_pull_is_as_large_as_now_it_says(self):
+        _, _, data = self.request("GET", "/page.js")
+        js = data.decode("utf-8")
+        block = js[js.index("function showAfterPull"):js.index("async function postBack")]
+        empty = block[block.index("if (!data.notes.length)"):block.index("} else {")]
+        self.assertIn('answer.className = "answer";', empty)
+        self.assertNotIn("message", empty)
+
     def test_no_empty_button_space_after_verdict_one_or_several(self):
         _, _, data = self.request("GET", "/look.css")
         css = data.decode("utf-8")

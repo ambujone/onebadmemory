@@ -495,7 +495,7 @@ function showAfterPull(question, oldAnswer, data, pulled) {
   lastQuestion = question;
   if (!data.notes.length) {
     current = null;
-    answer.className = "answer message";
+    answer.className = "answer";
     answer.textContent = data.answer;
     readCount.textContent = "";
   } else {
