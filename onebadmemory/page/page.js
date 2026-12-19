@@ -21,6 +21,15 @@ function listItem(name, small) {
   return li;
 }
 
+function withPeriod(text) {
+  if (!text || text.endsWith(".") || text.endsWith("?") || text.endsWith("!")) return text;
+  return text + ".";
+}
+
+function plural(count, word) {
+  return count + " " + word + (count === 1 ? "" : "s");
+}
+
 const DEMO = document.body.dataset.demo === "1";
 const VERDICT_TEXT = {
   several: "The answer needs more than one note.",
@@ -35,10 +44,15 @@ let testing = false;
 let modelState = "starting";
 let pollTimer = null;
 let current = null;
+let lastPulled = [];
+let lastQuestion = "";
+let togetherIds = [];
 
 function updateButtons() {
   const busy = asking || testing || modelState === "starting";
-  for (const button of document.querySelectorAll("#ask, .demo-question")) {
+  for (const button of document.querySelectorAll(
+    "#ask, .demo-question, .card-pull, #pull-together, #back, .pulled-back"
+  )) {
     button.disabled = busy;
   }
   document.getElementById("why").disabled = busy || !current;
@@ -63,11 +77,10 @@ function fillNotes(state) {
   const count = state.notes.length;
   const summary = document.getElementById("count");
   if (DEMO) {
-    summary.textContent = count + (count === 1 ? " demo note of " : " demo notes of ")
-      + "Nell Ashby, a made-up designer";
+    summary.textContent = plural(count, "demo note") + " of Nell Ashby, a made-up designer";
     summary.title = state.folder;
   } else {
-    summary.textContent = count + (count === 1 ? " note in " : " notes in ") + state.folder;
+    summary.textContent = plural(count, "note") + " in " + state.folder;
   }
   fill("notes", state.notes.map(n => listItem(n.name, size(n.size))));
   if (state.skipped.length) {
@@ -76,7 +89,18 @@ function fillNotes(state) {
   }
   if (state.pulled.length) {
     document.getElementById("pulled-section").hidden = false;
-    fill("pulled", state.pulled.map(p => listItem(p.name)));
+    fill("pulled", state.pulled.map(p => {
+      const li = el("li");
+      li.append(el("span", "name", p.name));
+      const button = el("button", "pulled-back", "Put it back");
+      button.type = "button";
+      button.addEventListener("click", () => putBackOne(p.id));
+      li.append(button);
+      return li;
+    }));
+  } else {
+    document.getElementById("pulled-section").hidden = true;
+    fill("pulled", []);
   }
 }
 
@@ -123,6 +147,10 @@ function resetWhy() {
   verdict.hidden = true;
   verdict.textContent = "";
   document.getElementById("weak").hidden = true;
+  document.getElementById("before").hidden = true;
+  document.getElementById("back").hidden = true;
+  document.getElementById("back-hint").hidden = true;
+  document.getElementById("pull-together").hidden = true;
   const why = document.getElementById("why");
   why.hidden = false;
   document.getElementById("actions").hidden = false;
@@ -140,6 +168,12 @@ function showThinking(question) {
   document.getElementById("actions").hidden = true;
   document.getElementById("verdict").hidden = true;
   document.getElementById("weak").hidden = true;
+  document.getElementById("before").hidden = true;
+  document.getElementById("back").hidden = true;
+  document.getElementById("back-hint").hidden = true;
+  document.getElementById("pull-together").hidden = true;
+  current = null;
+  lastPulled = [];
   syncAskElse();
 }
 
@@ -158,6 +192,28 @@ function focusNext() {
   document.getElementById("question").focus();
 }
 
+function buildCard(note) {
+  const li = el("li", "card");
+  li.dataset.id = note.id;
+  const label = el("p", "card-label");
+  label.hidden = true;
+  li.append(label);
+  li.append(el("h3", "card-name", note.name));
+  li.append(el("p", "card-text", note.text));
+  if (note.cut) li.append(el("p", "card-cut", "Only the start of this note was read."));
+  const without = el("div", "without");
+  without.hidden = true;
+  without.append(el("p", "without-label"));
+  without.append(el("p", "without-text"));
+  li.append(without);
+  const pull = el("button", "card-pull", "Pull it out");
+  pull.type = "button";
+  pull.hidden = true;
+  pull.addEventListener("click", () => pullNotes([note.id]));
+  li.append(pull);
+  return li;
+}
+
 function showResult(data, question) {
   const answer = document.getElementById("answer");
   const readCount = document.getElementById("read-count");
@@ -166,6 +222,8 @@ function showResult(data, question) {
   document.getElementById("cards").replaceChildren();
   resetWhy();
   syncAskElse();
+  lastPulled = [];
+  lastQuestion = question;
   if (!data.notes.length) {
     current = null;
     answer.className = "answer message";
@@ -179,25 +237,9 @@ function showResult(data, question) {
   current = {ask: data.ask, question: question, notes: data.notes, answer: data.answer};
   answer.className = "answer";
   answer.textContent = data.answer;
-  const count = data.notes.length;
-  readCount.textContent = "It read " + count + (count === 1 ? " note." : " notes.");
+  readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
   const cards = document.getElementById("cards");
-  for (const note of data.notes) {
-    const li = el("li", "card");
-    li.dataset.id = note.id;
-    const label = el("p", "card-label");
-    label.hidden = true;
-    li.append(label);
-    li.append(el("h3", "card-name", note.name));
-    li.append(el("p", "card-text", note.text));
-    if (note.cut) li.append(el("p", "card-cut", "Only the start of this note was read."));
-    const without = el("div", "without");
-    without.hidden = true;
-    without.append(el("p", "without-label"));
-    without.append(el("p", "without-text"));
-    li.append(without);
-    cards.append(li);
-  }
+  for (const note of data.notes) cards.append(buildCard(note));
   updateButtons();
   document.getElementById("why").focus();
 }
@@ -250,6 +292,7 @@ function showVerdict(event) {
         const label = card.querySelector(".card-label");
         label.textContent = "This note made it say that. Is it out of date?";
         label.hidden = false;
+        card.querySelector(".card-pull").hidden = false;
       } else {
         card.classList.add("faded");
       }
@@ -260,6 +303,8 @@ function showVerdict(event) {
   if (event.verdict === "together") {
     verdict.textContent = VERDICT_TEXT.together;
     verdict.hidden = false;
+    togetherIds = event.notes.slice();
+    document.getElementById("pull-together").hidden = false;
     const marked = event.notes;
     const ordered = [];
     for (const id of marked) {
@@ -273,6 +318,7 @@ function showVerdict(event) {
     for (const card of cards) {
       card.classList.add(marked.includes(card.dataset.id) ? "culprit" : "faded");
     }
+    updateButtons();
     focusNext();
     return;
   }
@@ -346,6 +392,180 @@ async function runWhy() {
   updateButtons();
 }
 
+function showReasking(text, clearCards) {
+  const result = document.getElementById("result");
+  result.hidden = false;
+  document.getElementById("before").hidden = true;
+  const answer = document.getElementById("answer");
+  answer.className = "answer";
+  answer.textContent = text;
+  document.getElementById("read-count").textContent = "";
+  document.getElementById("actions").hidden = true;
+  document.getElementById("verdict").hidden = true;
+  document.getElementById("weak").hidden = true;
+  document.getElementById("back").hidden = true;
+  document.getElementById("back-hint").hidden = true;
+  document.getElementById("pull-together").hidden = true;
+  if (clearCards) document.getElementById("cards").replaceChildren();
+  current = null;
+  updateButtons();
+  syncAskElse();
+}
+
+async function askAgain(question) {
+  try {
+    const res = await fetch("/api/ask", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({question: question}),
+    });
+    const data = await res.json();
+    return res.ok ? data : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function pullNotes(ids) {
+  if (!current || asking || testing || !ids.length) return;
+  hideError();
+  let res, data;
+  try {
+    res = await fetch("/api/pull", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({ask: current.ask, notes: ids}),
+    });
+    data = await res.json();
+  } catch (e) {
+    showError("The note did not move. Try again.");
+    return;
+  }
+  if (!res.ok) {
+    showError(data.error || "The note did not move.");
+    return;
+  }
+  const question = current.question;
+  const oldAnswer = current.answer;
+  const pulled = data.pulled;
+  asking = true;
+  updateButtons();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const leaving = ids.map(cardFor).filter(Boolean);
+  for (const card of leaving) card.classList.add("leaving");
+  const gone = reduce ? Promise.resolve() : new Promise(done => setTimeout(done, 500));
+  showReasking(pulled.length > 1 ? "Asking again without them" : "Asking again without it", false);
+  refresh();
+  const reply = await askAgain(question);
+  await gone;
+  for (const card of leaving) card.remove();
+  asking = false;
+  if (!reply) {
+    updateButtons();
+    hideResult();
+    showError("The question did not go through. Ask again.");
+    return;
+  }
+  showAfterPull(question, oldAnswer, reply, pulled);
+  refresh();
+}
+
+function showAfterPull(question, oldAnswer, data, pulled) {
+  const result = document.getElementById("result");
+  result.hidden = false;
+  document.getElementById("asked").textContent = question;
+  const before = document.getElementById("before");
+  before.textContent = "Before: " + oldAnswer;
+  before.hidden = false;
+  const answer = document.getElementById("answer");
+  const readCount = document.getElementById("read-count");
+  document.getElementById("cards").replaceChildren();
+  document.getElementById("why").hidden = true;
+  document.getElementById("verdict").hidden = true;
+  document.getElementById("weak").hidden = true;
+  document.getElementById("pull-together").hidden = true;
+  const actions = document.getElementById("actions");
+  actions.hidden = false;
+  const back = document.getElementById("back");
+  back.hidden = false;
+  document.getElementById("back-hint").hidden = false;
+  lastPulled = pulled.slice();
+  lastQuestion = question;
+  if (!data.notes.length) {
+    current = null;
+    answer.className = "answer message";
+    answer.textContent = data.answer;
+    readCount.textContent = "";
+  } else {
+    current = {ask: data.ask, question: question, notes: data.notes, answer: data.answer};
+    answer.className = "answer";
+    answer.textContent = "Now it says " + withPeriod(data.answer);
+    readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
+    const cards = document.getElementById("cards");
+    for (const note of data.notes) cards.append(buildCard(note));
+  }
+  syncAskElse();
+  updateButtons();
+  back.focus();
+}
+
+async function postBack(ids) {
+  try {
+    const res = await fetch("/api/back", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({notes: ids}),
+    });
+    const data = await res.json();
+    return {ok: res.ok, data: data};
+  } catch (e) {
+    return {ok: false, data: {}};
+  }
+}
+
+async function putBack() {
+  if (asking || testing || !lastPulled.length) return;
+  hideError();
+  const ids = lastPulled.map(p => p.id);
+  const question = lastQuestion;
+  const reply = await postBack(ids);
+  if (!reply.ok) {
+    showError(reply.data.error || "The note did not move.");
+    return;
+  }
+  lastPulled = [];
+  asking = true;
+  updateButtons();
+  showReasking("Asking again with it", true);
+  refresh();
+  const data = await askAgain(question);
+  asking = false;
+  if (!data) {
+    updateButtons();
+    hideResult();
+    showError("The question did not go through. Ask again.");
+    return;
+  }
+  showResult(data, question);
+  refresh();
+}
+
+async function putBackOne(id) {
+  if (asking || testing) return;
+  hideError();
+  const reply = await postBack([id]);
+  if (!reply.ok) {
+    showError(reply.data.error || "The note did not move.");
+    return;
+  }
+  lastPulled = lastPulled.filter(p => p.id !== id);
+  if (!lastPulled.length && !document.getElementById("back").hidden) {
+    document.getElementById("back").hidden = true;
+    document.getElementById("back-hint").hidden = true;
+  }
+  refresh();
+}
+
 async function askQuestion(question) {
   question = question.trim();
   if (!question || asking || testing) return;
@@ -385,6 +605,8 @@ document.getElementById("ask-form").addEventListener("submit", (e) => {
 });
 
 document.getElementById("why").addEventListener("click", runWhy);
+document.getElementById("pull-together").addEventListener("click", () => pullNotes(togetherIds));
+document.getElementById("back").addEventListener("click", putBack);
 
 for (const button of document.querySelectorAll(".demo-question")) {
   button.addEventListener("click", () => {

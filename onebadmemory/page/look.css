@@ -235,6 +235,23 @@ button:focus-visible {
   font-size: 1.4rem;
 }
 
+.before {
+  margin: 0 0 0.35rem;
+  color: var(--muted);
+  font-size: 1rem;
+  text-decoration: line-through;
+}
+
+.back-hint {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+#pull-together {
+  margin-top: 0.75rem;
+}
+
 #read-count {
   margin: 0 0 1.5rem;
   color: var(--muted);
@@ -338,6 +355,18 @@ button:focus-visible {
 .card.leaving {
   transform: translateY(-48px);
   opacity: 0;
+}
+
+.card-pull {
+  margin-top: 1rem;
+}
+
+#pulled li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .without {

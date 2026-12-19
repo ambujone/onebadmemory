@@ -232,6 +232,46 @@ class ServerTest(unittest.TestCase):
         ):
             self.assertIn(phrase, js)
 
+    def test_page_has_pull_and_put_back_controls(self):
+        _, _, data = self.request("GET", "/")
+        html = data.decode("utf-8")
+        self.assertIn('<button id="pull-together" type="button" hidden>Pull them out together</button>', html)
+        self.assertIn('<button id="back" type="button" hidden>Put it back</button>', html)
+        self.assertIn("Was the first answer right? Put the note back.", html)
+        self.assertIn('<p id="before" class="before" hidden></p>', html)
+
+    def test_page_script_has_pull_words_and_no_forbidden_words(self):
+        _, _, data = self.request("GET", "/page.js")
+        js = data.decode("utf-8")
+        for phrase in (
+            "Pull it out",
+            "Asking again without it",
+            "Asking again with it",
+            "Before: ",
+            "Now it says ",
+            "Put it back",
+            "prefers-reduced-motion",
+            "leaving",
+        ):
+            self.assertIn(phrase, js)
+        _, _, html = self.request("GET", "/")
+        html_text = html.decode("utf-8")
+        self.assertIn("Pull them out together", html_text)
+        for bad in ("wrong note", "fixed", "corrected"):
+            self.assertIsNone(re.search(r"\b" + bad + r"\b", js.lower()), bad)
+        for bad in ("fixed", "corrected"):
+            self.assertIsNone(re.search(r"\b" + bad + r"\b", html_text.lower()), bad)
+        self.assertEqual(html_text.lower().count("wrong note"), 1)
+        self.assertIn("point to the wrong note", html_text)
+
+    def test_pull_animation_is_half_a_second_and_respects_reduced_motion(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        block = css[css.index(".card.culprit {"):css.index("}", css.index(".card.culprit {"))]
+        self.assertIn("transition: transform 0.5s ease, opacity 0.5s ease", block)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", css)
+        self.assertIn("transition: none", css)
+
     def test_culprit_card_is_red_and_others_fade(self):
         _, _, data = self.request("GET", "/look.css")
         css = data.decode("utf-8")
@@ -497,8 +537,7 @@ class ServerTest(unittest.TestCase):
     def test_demo_first_line_names_nell_ashby(self):
         _, _, data = self.request("GET", "/page.js")
         js = data.decode("utf-8")
-        self.assertIn("demo notes of", js)
-        self.assertIn("Nell Ashby, a made-up designer", js)
+        self.assertIn('plural(count, "demo note") + " of Nell Ashby, a made-up designer"', js)
         self.assertIn("summary.title = state.folder", js)
 
     def test_unknown_path_is_404(self):
