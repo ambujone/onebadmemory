@@ -8,17 +8,29 @@
 </head>
 <body>
 <main>
+<header>
 <h1>Ask your notes</h1>
-<!-- demo-questions -->
-<p id="count"></p>
-<p id="error" hidden></p>
-<section>
-<h2>Your notes</h2>
+<details id="notes-box">
+<summary id="count"></summary>
 <ul id="notes"></ul>
-</section>
-<section id="skipped-section" hidden>
+<div id="skipped-section" hidden>
 <h2>Skipped files</h2>
 <ul id="skipped"></ul>
+</div>
+</details>
+</header>
+<form id="ask-form">
+<label class="hidden-label" for="question">Your question</label>
+<input id="question" name="question" type="text" autocomplete="off" placeholder="Ask about your notes">
+<button id="ask" type="submit">Ask</button>
+</form>
+<!-- demo-questions -->
+<p id="ai-status" hidden></p>
+<p id="error" hidden></p>
+<section id="result" hidden aria-live="polite">
+<p id="answer" class="answer"></p>
+<p id="read-count"></p>
+<ul id="cards"></ul>
 </section>
 <section id="pulled-section" hidden>
 <h2>Pulled out notes</h2>
