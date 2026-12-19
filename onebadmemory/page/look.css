@@ -413,6 +413,13 @@ button:focus-visible {
   font-size: 0.9rem;
 }
 
+#result.reasking #read-count,
+#result.reasking #actions,
+#result.reasking #verdict,
+#result.reasking #weak {
+  visibility: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition: none !important;

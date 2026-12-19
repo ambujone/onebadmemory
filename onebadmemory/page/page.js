@@ -67,6 +67,7 @@ function threadStrength(drop, weak, marked) {
 const threads = {
   notes: new Map(),
   tear: null,
+  frozen: null,
   frame: null,
   canvas: null,
   ctx: null,
@@ -113,12 +114,14 @@ function threadsReset(notes) {
     });
   }
   threads.tear = null;
+  threads.frozen = null;
   drawThreads();
 }
 
 function threadsClear() {
   threads.notes = new Map();
   threads.tear = null;
+  threads.frozen = null;
   drawThreads();
 }
 
@@ -141,15 +144,23 @@ function threadsTear(ids, reverse) {
   if (!threads.notes.size) return;
   if (prefersReduced() || typeof requestAnimationFrame !== "function") {
     threads.tear = null;
+    threads.frozen = null;
     drawThreads();
     return;
   }
+  const frozen = new Map();
+  const geometry = threadGeometry();
+  if (geometry) {
+    for (const item of geometry) frozen.set(item.id, item.points);
+  }
+  threads.frozen = frozen;
   threads.tear = {ids: new Set(ids), start: now(), duration: 500, reverse: !!reverse};
   kick();
 }
 
 function threadsCancelTear() {
   threads.tear = null;
+  threads.frozen = null;
   drawThreads();
 }
 
@@ -220,45 +231,60 @@ function contentRect(node, ox, oy) {
   return {left: rect.left + ox, right: rect.right + ox, top: rect.top + oy, bottom: rect.bottom + oy};
 }
 
-function threadPath(ctx, sx, sy, ex, ey, narrow, gx, bx) {
-  if (narrow) {
-    ctx.moveTo(sx, sy);
-    ctx.bezierCurveTo(sx - 4, sy + 8, gx, sy + 2, gx, sy + 24);
-    ctx.lineTo(gx, ey - 8);
-    ctx.quadraticCurveTo(gx, ey, gx + 8, ey);
-    ctx.lineTo(ex, ey);
-  } else {
-    ctx.moveTo(sx, sy);
-    ctx.bezierCurveTo(sx, sy + 4, bx, sy + 4, bx, sy + 24);
-    ctx.lineTo(bx, ey - 30);
-    ctx.bezierCurveTo(bx, ey - 10, ex, ey - 26, ex, ey);
+function pushCubic(points, p0, p1, p2, p3, steps) {
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    points.push({
+      x: u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x,
+      y: u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y,
+    });
   }
 }
 
-function drawThreads() {
-  const canvas = canvasReady();
-  if (!canvas) return;
-  const ctx = threads.ctx;
-  const doc = document.documentElement;
-  const width = Math.max(doc.clientWidth || window.innerWidth || 1, 1);
-  const height = Math.max(doc.scrollHeight || 0, window.innerHeight || 0, 1);
-  const dpr = window.devicePixelRatio || 1;
-  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+function pushQuad(points, p0, p1, p2, steps) {
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const u = 1 - t;
+    points.push({
+      x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+      y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y,
+    });
   }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  if (!threads.notes.size) return;
+}
+
+function threadPoints(sx, sy, ex, ey, narrow, gx, bx) {
+  const points = [{x: sx, y: sy}];
+  if (narrow) {
+    pushCubic(points, {x: sx, y: sy}, {x: sx - 4, y: sy + 8}, {x: gx, y: sy + 2}, {x: gx, y: sy + 24}, 8);
+    points.push({x: gx, y: ey - 8});
+    pushQuad(points, {x: gx, y: ey - 8}, {x: gx, y: ey}, {x: gx + 8, y: ey}, 6);
+    points.push({x: ex, y: ey});
+  } else {
+    pushCubic(points, {x: sx, y: sy}, {x: sx, y: sy + 4}, {x: bx, y: sy + 4}, {x: bx, y: sy + 24}, 8);
+    points.push({x: bx, y: ey - 30});
+    pushCubic(points, {x: bx, y: ey - 30}, {x: bx, y: ey - 10}, {x: ex, y: ey - 26}, {x: ex, y: ey}, 8);
+  }
+  return points;
+}
+
+function strokeThread(ctx, points, from) {
+  const last = points.length - 1;
+  const start = Math.max(0, Math.min(last, Math.round(from * last)));
+  ctx.moveTo(points[start].x, points[start].y);
+  for (let i = start + 1; i < points.length; i++) ctx.lineTo(points[i].x, points[i].y);
+}
+
+function threadGeometry() {
   const answer = document.getElementById("answer");
-  if (!answer || typeof answer.getBoundingClientRect !== "function") return;
+  if (!answer || typeof answer.getBoundingClientRect !== "function") return null;
   const a = answer.getBoundingClientRect();
-  if (!a.width && !a.height) return;
+  if (!a.width && !a.height) return null;
   const ox = window.scrollX || 0;
   const oy = window.scrollY || 0;
   const text = answerTextRect(answer, ox, oy);
   const narrow = (window.innerWidth || 0) < 900;
-  const t = now();
+  const width = Math.max(document.documentElement.clientWidth || window.innerWidth || 1, 1);
   const ids = [...threads.notes.keys()];
   const items = [];
   for (const id of ids) {
@@ -302,9 +328,7 @@ function drawThreads() {
     const hi = side === "left" ? 0.44 : 0.78;
     return lo + (hi - lo) * ((j + 1) / (group.length + 1));
   };
-  items.forEach((item, index) => {
-    const entry = item.entry;
-    const id = item.id;
+  return items.map((item, index) => {
     let sx, sy, ex, ey, gx, bx;
     if (narrow) {
       gx = 8;
@@ -319,28 +343,48 @@ function drawThreads() {
       sx = text.left + text.width * fractionFor(sides[index], item);
       sy = text.bottom;
     }
+    return {id: item.id, entry: item.entry, points: threadPoints(sx, sy, ex, ey, narrow, gx, bx)};
+  });
+}
+
+function drawThreads() {
+  const canvas = canvasReady();
+  if (!canvas) return;
+  const ctx = threads.ctx;
+  const doc = document.documentElement;
+  const width = Math.max(doc.clientWidth || window.innerWidth || 1, 1);
+  const height = Math.max(doc.scrollHeight || 0, window.innerHeight || 0, 1);
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  if (!threads.notes.size) return;
+  const geometry = threadGeometry();
+  if (!geometry) return;
+  const t = now();
+  for (const item of geometry) {
+    const entry = item.entry;
     const red = entry.marked;
     const strength = entry.testing ? THREAD_DIM : entry.shown;
     const rgb = red ? THREAD_RED : THREAD_ACCENT;
     const alpha = red ? 0.95 : Math.max(0.05, Math.min(1, strength));
     const lineWidth = red ? 2.6 : 1 + 1.8 * strength;
-    const tear = threads.tear && threads.tear.ids.has(id) ? threads.tear : null;
-    ctx.beginPath();
-    if (tear) {
-      const p = Math.min(1, Math.max(0, (t - tear.start) / tear.duration));
-      const k = tear.reverse ? 1 - p : p;
-      const lx = sx + (ex - sx) * k;
-      const ly = sy + (ey - sy) * k * k;
-      ctx.moveTo(lx, ly);
-      ctx.quadraticCurveTo(lx, ly + (ey - ly) * 0.5, ex, ey);
-    } else {
-      threadPath(ctx, sx, sy, ex, ey, narrow, gx, bx);
+    const frozen = threads.frozen && threads.frozen.get(item.id);
+    let from = 0;
+    if (threads.tear && threads.tear.ids.has(item.id)) {
+      const p = Math.min(1, Math.max(0, (t - threads.tear.start) / threads.tear.duration));
+      from = threads.tear.reverse ? 1 - p : p;
     }
+    ctx.beginPath();
+    strokeThread(ctx, frozen || item.points, from);
     ctx.strokeStyle = "rgba(" + rgb + ", " + alpha.toFixed(3) + ")";
     ctx.lineWidth = lineWidth;
     ctx.lineCap = "round";
     ctx.stroke();
-  });
+  }
 }
 
 if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
@@ -465,9 +509,19 @@ function resetWhy() {
   document.getElementById("actions").hidden = false;
 }
 
+function releaseAnswer() {
+  const answer = document.getElementById("answer");
+  if (answer.style) {
+    answer.style.height = "";
+    answer.style.overflow = "";
+  }
+  document.getElementById("result").classList.remove("reasking");
+}
+
 function showThinking(question) {
   const result = document.getElementById("result");
   result.hidden = false;
+  releaseAnswer();
   document.getElementById("asked").textContent = question;
   const answer = document.getElementById("answer");
   answer.className = "answer";
@@ -490,6 +544,7 @@ function showThinking(question) {
 
 function hideResult() {
   document.getElementById("result").hidden = true;
+  releaseAnswer();
   syncAskElse();
 }
 
@@ -539,6 +594,7 @@ function showResult(data, question, returning) {
   const answer = document.getElementById("answer");
   const readCount = document.getElementById("read-count");
   document.getElementById("result").hidden = false;
+  releaseAnswer();
   document.getElementById("asked").textContent = question;
   document.getElementById("cards").replaceChildren();
   resetWhy();
@@ -758,18 +814,27 @@ function showReasking(text, clearCards) {
   result.hidden = false;
   document.getElementById("before").hidden = true;
   const answer = document.getElementById("answer");
+  const keepHeight = !clearCards && typeof answer.getBoundingClientRect === "function"
+    ? answer.getBoundingClientRect().height : 0;
   answer.className = "answer";
   answer.textContent = text;
-  document.getElementById("read-count").textContent = "";
-  document.getElementById("actions").hidden = true;
-  document.getElementById("verdict").hidden = true;
-  document.getElementById("weak").hidden = true;
+  if (answer.style) {
+    answer.style.height = keepHeight ? keepHeight + "px" : "";
+    answer.style.overflow = keepHeight ? "visible" : "";
+  }
   document.getElementById("back").hidden = true;
   document.getElementById("back-hint").hidden = true;
-  document.getElementById("pull-together").hidden = true;
   if (clearCards) {
+    releaseAnswer();
+    document.getElementById("read-count").textContent = "";
+    document.getElementById("actions").hidden = true;
+    document.getElementById("verdict").hidden = true;
+    document.getElementById("weak").hidden = true;
+    document.getElementById("pull-together").hidden = true;
     document.getElementById("cards").replaceChildren();
     threadsClear();
+  } else {
+    result.classList.add("reasking");
   }
   document.getElementById("thread-hint").hidden = true;
   current = null;
@@ -849,6 +914,7 @@ async function pullNotes(ids) {
 function showAfterPull(question, oldAnswer, data, pulled) {
   const result = document.getElementById("result");
   result.hidden = false;
+  releaseAnswer();
   document.getElementById("asked").textContent = question;
   const before = document.getElementById("before");
   before.textContent = "Before: " + oldAnswer;

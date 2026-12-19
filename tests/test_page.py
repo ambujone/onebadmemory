@@ -20,7 +20,7 @@ function makeEl(name) {
   const found = {};
   return {
     name: name || "", className: "", textContent: "", hidden: false, title: "",
-    disabled: false, value: "", type: "", dataset: {}, children: [],
+    disabled: false, value: "", type: "", dataset: {}, children: [], style: {},
     append(...items) { this.children.push(...items); },
     replaceChildren(...items) { this.children = items.slice(); },
     addEventListener() {}, focus() {},
