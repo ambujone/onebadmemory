@@ -51,7 +51,7 @@ main {
 }
 
 h1 {
-  font-size: 1.25rem;
+  font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   margin: 0 0 0.5rem;
@@ -325,7 +325,7 @@ button:focus-visible {
 
 .card-text {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.125rem;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -354,10 +354,6 @@ button:focus-visible {
 .card.culprit .card-name {
   color: #ffffff;
   font-size: 1rem;
-}
-
-.card.culprit .card-text {
-  font-size: 1.25rem;
 }
 
 .card.culprit .card-cut {
@@ -429,27 +425,61 @@ button:focus-visible {
 }
 
 @media (min-width: 900px) {
+  header {
+    text-align: center;
+  }
+
+  #notes-box summary {
+    margin: 0 auto;
+  }
+
   main {
     padding: 2.5rem 2rem 5rem;
   }
 
-  h1 {
-    font-size: 1.25rem;
+  #ask-form {
+    max-width: 42rem;
+    margin: 0 auto 1rem;
+  }
+
+  .demo-questions {
+    justify-items: center;
+  }
+
+  .asked, .answer, #read-count, #actions, .verdict, .weak, .before, .back-hint {
+    text-align: center;
   }
 
   .answer {
-    font-size: 3.5rem;
+    font-size: 3rem;
+  }
+
+  .answer.short {
+    font-size: 5.5rem;
   }
 
   .answer.message {
     font-size: 1.8rem;
   }
 
+  #actions {
+    margin: 0 0 8.75rem;
+  }
+
   #cards {
     padding-left: 0;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    gap: 1.25rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
     align-items: start;
+    justify-content: center;
+  }
+
+  #cards[data-count="1"] {
+    grid-template-columns: minmax(0, 34rem);
+  }
+
+  #cards[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 34rem));
   }
 }
 

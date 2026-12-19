@@ -468,6 +468,18 @@ function buildCard(note) {
   return li;
 }
 
+function showAnswer(text) {
+  const answer = document.getElementById("answer");
+  answer.className = "answer" + (text.length <= 18 ? " short" : "");
+  answer.textContent = text;
+}
+
+function fillCards(notes) {
+  const cards = document.getElementById("cards");
+  cards.dataset.count = String(notes.length);
+  for (const note of notes) cards.append(buildCard(note));
+}
+
 function showResult(data, question, returning) {
   const answer = document.getElementById("answer");
   const readCount = document.getElementById("read-count");
@@ -491,11 +503,9 @@ function showResult(data, question, returning) {
     return;
   }
   current = {ask: data.ask, question: question, notes: data.notes, answer: data.answer};
-  answer.className = "answer";
-  answer.textContent = data.answer;
+  showAnswer(data.answer);
   readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
-  const cards = document.getElementById("cards");
-  for (const note of data.notes) cards.append(buildCard(note));
+  fillCards(data.notes);
   document.getElementById("thread-hint").hidden = false;
   threadsReset(data.notes);
   if (returning && returning.length) {
@@ -811,11 +821,9 @@ function showAfterPull(question, oldAnswer, data, pulled) {
     threadsClear();
   } else {
     current = {ask: data.ask, question: question, notes: data.notes, answer: data.answer};
-    answer.className = "answer";
-    answer.textContent = "Now it says " + withPeriod(data.answer);
+    showAnswer("Now it says " + withPeriod(data.answer));
     readCount.textContent = "It read " + plural(data.notes.length, "note") + ".";
-    const cards = document.getElementById("cards");
-    for (const note of data.notes) cards.append(buildCard(note));
+    fillCards(data.notes);
     document.getElementById("thread-hint").hidden = false;
     threadsReset(data.notes);
   }
