@@ -72,7 +72,7 @@ const sandbox = {
   console: console,
 };
 const source = fs.readFileSync(process.argv[2], "utf8")
-  + "\n;globalThis.__page = {showVerdict, showModel, refresh, showResult, showAfterPull, pullNotes, putBack, putBackOne, runWhy};";
+  + "\n;globalThis.__page = {showVerdict, showModel, refresh, showResult, showAfterPull, pullNotes, putBack, putBackOne, runWhy, threadStrength};";
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
 '''
@@ -237,6 +237,28 @@ const label = cards[1].querySelector(".card-label");
 check("the one card asks if it is out of date",
       label.hidden === false && label.textContent === "This note made it say that. Is it out of date?",
       "the label says " + JSON.stringify(label.textContent));
+''')
+
+    def test_a_drop_becomes_a_brightness(self):
+        self.run_page(r'''
+const s = sandbox.__page.threadStrength;
+check("a drop of zero or less is almost dark",
+      s(0, false, false) > 0 && s(0, false, false) <= 0.15
+      && s(-5, false, false) === s(0, false, false),
+      "drop 0 gives " + s(0, false, false) + " and drop -5 gives " + s(-5, false, false));
+check("LIMIT and above is full",
+      s(12, false, false) === 1 && s(40, false, false) === 1,
+      "drop 12 gives " + s(12, false, false) + " and drop 40 gives " + s(40, false, false));
+check("a bigger drop below LIMIT is brighter",
+      s(0, false, false) < s(6, false, false) && s(6, false, false) < s(11, false, false)
+      && s(11, false, false) < 1,
+      "drops 0, 6 and 11 give " + [0, 6, 11].map(d => s(d, false, false)).join(", "));
+check("without numbers every unmarked thread stays the same",
+      s(null, true, false) === s(0, true, false) && s(null, true, false) === s(40, true, false),
+      "weak mode gives different brightness");
+check("a marked note is full",
+      s(0, false, true) === 1 && s(null, true, true) === 1,
+      "a marked note is not full");
 ''')
 
     def test_the_page_keeps_asking_for_the_state_after_a_failed_load(self):
