@@ -183,7 +183,7 @@ class WholeTest(unittest.TestCase):
         while time.monotonic() < deadline:
             if self.state(p)["model"]["state"] == "ready":
                 return
-            time.sleep(0.05)
+            time.sleep(0.02)
         self.fail("the model did not become ready")
 
     def write(self, folder, rel, data):
@@ -449,7 +449,7 @@ class WholeTest(unittest.TestCase):
         status, reply = self.post(p, "/api/ask", {"question": "What is my day rate at Quernby Bakery?"})
         self.assertEqual(sorted(n["id"] for n in reply["notes"]), ["new.md", "old.txt"])
         self.ctl(p, replies=[
-            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.2)], "delay": 0.6},
+            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.2)], "delay": 0.4},
             {"answer": "320 euros", "logprobs": [entry("320 euros", -0.2)]},
             {"answer": "I do not know", "logprobs": [
                 entry("I do not know", -0.1, [("320", -3.1), ("I do not know", -0.1)])]},
