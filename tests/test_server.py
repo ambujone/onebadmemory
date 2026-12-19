@@ -177,6 +177,17 @@ class ServerTest(unittest.TestCase):
         for bad in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
             self.assertNotIn(bad, text)
 
+    def test_notes_list_is_closed_by_default(self):
+        _, _, data = self.request("GET", "/")
+        self.assertIn(b'<details id="notes-box">', data)
+        self.assertNotIn(b"<details open", data)
+
+    def test_red_is_defined_once_and_not_used_yet(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        self.assertEqual(css.count("b91c26"), 1)
+        self.assertNotIn("var(--red)", css)
+
     def test_unknown_path_is_404(self):
         status, _, _ = self.request("GET", "/nope")
         self.assertEqual(status, 404)
