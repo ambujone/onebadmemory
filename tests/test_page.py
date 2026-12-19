@@ -72,7 +72,7 @@ const sandbox = {
   console: console,
 };
 const source = fs.readFileSync(process.argv[2], "utf8")
-  + "\n;globalThis.__page = {showVerdict, showModel, refresh, showResult, showAfterPull, pullNotes, putBack, putBackOne, runWhy, threadStrength, threadPoints, strokeThread};";
+  + "\n;globalThis.__page = {showVerdict, showModel, refresh, showResult, showAfterPull, pullNotes, putBack, putBackOne, runWhy, threadStrength, threadPoints, strokeThread, threadLanes};";
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
 '''
@@ -290,6 +290,21 @@ check("with the note back the whole path is drawn",
       "the full path is " + drawn.length + " points of " + wide.length);
 ''')
 
+    def test_each_wide_thread_gets_its_own_lane(self):
+        self.run_page(r'''
+const lanes = sandbox.__page.threadLanes(504, 936, 3, 2, 1440);
+const all = lanes.left.concat(lanes.right);
+check("five threads have five different lanes",
+      new Set(all).size === 5, "lanes: " + JSON.stringify(all));
+check("the lanes stay outside the middle text",
+      lanes.left.every(x => x < 504) && lanes.right.every(x => x > 936),
+      "lanes: " + JSON.stringify(lanes));
+check("the lanes spread outward",
+      lanes.left[0] > lanes.left[1] && lanes.left[1] > lanes.left[2]
+      && lanes.right[0] < lanes.right[1],
+      "lanes: " + JSON.stringify(lanes));
+''')
+
     def test_the_thread_hint_comes_only_after_the_test(self):
         self.run_page(r'''
 await sandbox.__page.refresh();
@@ -302,6 +317,8 @@ sandbox.__page.showResult(
     "q");
 check("the hint is hidden before the test",
       byId("thread-hint").hidden === true, "shown before the test");
+check("the card count is on the list for the wide columns",
+      byId("cards").dataset.count === "2", "count is " + byId("cards").dataset.count);
 sandbox.__page.showVerdict({verdict: "unclear", notes: [], weak: false});
 check("the hint comes after the test",
       byId("thread-hint").hidden === false, "hidden after the test");

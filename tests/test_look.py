@@ -51,6 +51,15 @@ class LookTest(unittest.TestCase):
         sizes = set(re.findall(r"font-size:\s*([\d.]+)rem", rest))
         self.assertLessEqual(len(sizes), 4, sorted(sizes))
 
+    def test_wide_cards_use_three_columns_for_three_or_more(self):
+        css = read("look.css")
+        wide = css[css.index("@media (min-width: 900px)"):]
+        block = wide[wide.index("#cards {"):wide.index("}", wide.index("#cards {"))]
+        self.assertIn("grid-template-columns: repeat(3, minmax(0, 1fr))", block)
+        self.assertIn('#cards[data-count="1"]', wide)
+        self.assertIn('#cards[data-count="2"]', wide)
+        self.assertNotIn('#cards[data-count="5"]', css)
+
     def test_no_timer_drives_movement(self):
         js = read("page.js")
         self.assertNotIn("setInterval", js)

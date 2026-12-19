@@ -253,6 +253,14 @@ function pushQuad(points, p0, p1, p2, steps) {
   }
 }
 
+function threadLanes(left, right, leftCount, rightCount, width) {
+  const leftLanes = [];
+  const rightLanes = [];
+  for (let i = 0; i < leftCount; i++) leftLanes.push(Math.max(8, left - 24 - i * 14));
+  for (let i = 0; i < rightCount; i++) rightLanes.push(Math.min(width - 8, right + 24 + i * 14));
+  return {left: leftLanes, right: rightLanes};
+}
+
 function threadPoints(sx, sy, ex, ey, narrow, gx, bx) {
   const points = [{x: sx, y: sy}];
   if (narrow) {
@@ -309,8 +317,6 @@ function threadGeometry() {
         centralRight = Math.max(centralRight, r.right);
       }
     }
-    centralLeft = Math.max(8, centralLeft - 24);
-    centralRight = Math.min(width - 8, centralRight + 24);
   }
   const center = (centralLeft + centralRight) / 2;
   const sides = items.map((item, index) => {
@@ -321,6 +327,7 @@ function threadGeometry() {
   });
   const leftItems = items.filter((item, index) => sides[index] === "left");
   const rightItems = items.filter((item, index) => sides[index] === "right");
+  const lanes = threadLanes(centralLeft, centralRight, leftItems.length, rightItems.length, width);
   const fractionFor = (side, item) => {
     const group = side === "left" ? leftItems : rightItems;
     const j = group.indexOf(item);
@@ -339,8 +346,10 @@ function threadGeometry() {
     } else {
       ex = item.left + item.width / 2;
       ey = item.top;
-      bx = sides[index] === "left" ? centralLeft : centralRight;
-      sx = text.left + text.width * fractionFor(sides[index], item);
+      const side = sides[index];
+      const group = side === "left" ? leftItems : rightItems;
+      bx = (side === "left" ? lanes.left : lanes.right)[group.indexOf(item)];
+      sx = text.left + text.width * fractionFor(side, item);
       sy = text.bottom;
     }
     return {id: item.id, entry: item.entry, points: threadPoints(sx, sy, ex, ey, narrow, gx, bx)};
