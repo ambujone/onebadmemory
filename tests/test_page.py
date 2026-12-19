@@ -20,8 +20,10 @@ function makeEl(name) {
   const found = {};
   return {
     name: name || "", className: "", textContent: "", hidden: false, title: "",
-    disabled: false, value: "", type: "", dataset: {},
-    append() {}, replaceChildren() {}, addEventListener() {}, focus() {},
+    disabled: false, value: "", type: "", dataset: {}, children: [],
+    append(...items) { this.children.push(...items); },
+    replaceChildren(...items) { this.children = items.slice(); },
+    addEventListener() {}, focus() {},
     querySelector(sel) { if (!found[sel]) found[sel] = makeEl(sel); return found[sel]; },
     querySelectorAll() { return []; },
     classList: { add() {}, remove() {} },
@@ -45,6 +47,8 @@ function parked() { return new Promise(() => {}); }
 function makeCard(id) {
   const card = makeEl();
   card.dataset = {id: id, state: "done"};
+  card.querySelector(".card-label").hidden = true;
+  card.querySelector(".card-pull").hidden = true;
   cards.push(card);
   return card;
 }
@@ -196,4 +200,43 @@ check("the error is shown",
       "the error line says " + JSON.stringify(byId("error").textContent));
 check("the busy flag is cleared after a failed test",
       byId("why").disabled === false, "Why did it say that? stays off after the error");
+''')
+
+    def test_several_shows_the_sentence_of_the_spec_and_marks_each_card(self):
+        self.run_page(r'''
+await sandbox.__page.refresh();
+makeCard("a.txt");
+makeCard("b.txt");
+sandbox.__page.showVerdict({verdict: "several", notes: ["b.txt", "a.txt"], weak: false});
+const verdict = byId("verdict");
+check("several shows the sentence of the spec",
+      verdict.hidden === false && verdict.textContent === "The answer needs more than one note.",
+      "the verdict line is " + (verdict.hidden ? "hidden" : "shown")
+      + " and says " + JSON.stringify(verdict.textContent));
+for (const card of cards) {
+  const label = card.querySelector(".card-label");
+  check("the card says the answer needs this note",
+        label.hidden === false && label.textContent === "The answer needs this note.",
+        "the label says " + JSON.stringify(label.textContent));
+  check("the card has its own Pull it out",
+        card.querySelector(".card-pull").hidden === false, "the button is hidden");
+}
+check("the marked cards come first in the order of the largest drop",
+      byId("cards").children.map(c => c.dataset.id).join(",") === "b.txt,a.txt",
+      "the cards are in the order " + byId("cards").children.map(c => c.dataset.id).join(","));
+''')
+
+    def test_one_keeps_the_question_about_out_of_date(self):
+        self.run_page(r'''
+await sandbox.__page.refresh();
+makeCard("a.txt");
+makeCard("b.txt");
+sandbox.__page.showVerdict({verdict: "one", notes: ["b.txt"], weak: false});
+const verdict = byId("verdict");
+check("one keeps the verdict line hidden", verdict.hidden === true,
+      "the verdict line is shown and says " + JSON.stringify(verdict.textContent));
+const label = cards[1].querySelector(".card-label");
+check("the one card asks if it is out of date",
+      label.hidden === false && label.textContent === "This note made it say that. Is it out of date?",
+      "the label says " + JSON.stringify(label.textContent));
 ''')

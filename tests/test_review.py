@@ -88,24 +88,6 @@ vm.runInContext(source, sandbox);
         self.assertEqual(done.returncode, 0, out)
         self.assertIn("PASS", out)
 
-    def test_several_shows_the_sentence_of_the_spec(self):
-        # Spec: several -> "The answer needs more than one note." They are
-        # marked. The code hides the verdict line for several and puts
-        # "This note made it say that." on every clear card instead.
-        self.run_page(r'''
-makeCard("a.txt");
-makeCard("b.txt");
-sandbox.__page.showVerdict({verdict: "several", notes: ["a.txt", "b.txt"], weak: false});
-const verdict = byId("verdict");
-check("several shows the sentence of the spec",
-      verdict.hidden === false && verdict.textContent === "The answer needs more than one note.",
-      "the verdict line is " + (verdict.hidden ? "hidden" : "shown")
-      + " and says " + JSON.stringify(verdict.textContent));
-check("no card of several says the sentence of one",
-      cards.every(c => c.querySelector(".card-label").textContent !== "This note made it say that. Is it out of date?"),
-      "each clear card says " + JSON.stringify(cards[0].querySelector(".card-label").textContent));
-''')
-
     def test_one_failed_state_load_stops_the_page_waiting_for_the_ai(self):
         # refresh clears pollTimer at the top and returns on an error without
         # setting a new wait. While the model is starting the buttons stay

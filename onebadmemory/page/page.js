@@ -276,8 +276,10 @@ function showVerdict(event) {
   document.getElementById("actions").hidden = false;
   weak.hidden = !event.weak;
   if (event.verdict === "one" || event.verdict === "several") {
-    verdict.hidden = true;
-    document.getElementById("actions").hidden = true;
+    const several = event.verdict === "several";
+    verdict.hidden = !several;
+    if (several) verdict.textContent = VERDICT_TEXT.several;
+    document.getElementById("actions").hidden = !several;
     const marked = event.notes;
     const ordered = [];
     for (const id of marked) {
@@ -292,7 +294,9 @@ function showVerdict(event) {
       if (marked.includes(card.dataset.id)) {
         card.classList.add("culprit");
         const label = card.querySelector(".card-label");
-        label.textContent = "This note made it say that. Is it out of date?";
+        label.textContent = several
+          ? "The answer needs this note."
+          : "This note made it say that. Is it out of date?";
         label.hidden = false;
         card.querySelector(".card-pull").hidden = false;
       } else {
