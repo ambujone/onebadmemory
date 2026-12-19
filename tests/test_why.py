@@ -235,6 +235,23 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual([e["drop"] for e in events], [None, None])
         self.assertEqual([e["clear"] for e in events], [True, False])
 
+    def test_reply_without_probabilities_ignores_a_change_of_wording(self):
+        cards = [card("printer", "The printer is out of ink."),
+                 card("rate", "My day rate at Quernby Bakery is 320 euros.")]
+        replies = [weak("It is 320 euros"), weak("320 euros"), weak("320 euros")]
+        final, events, _ = run(cards, weak("320 euros"), replies,
+                               "What is my day rate at Quernby Bakery?")
+        self.assertIs(events[0]["clear"], False)
+        self.assertEqual(final, {"verdict": "not_notes", "notes": [], "weak": True})
+
+    def test_reply_without_probabilities_and_no_fact_word_compares_the_whole_answer(self):
+        cards = [card("a", "nothing here"), card("b", "nothing either")]
+        replies = [weak("No"), weak("Yes")]
+        final, events, _ = run(cards, weak("No"), replies, "What is the day rate?")
+        self.assertIs(events[0]["clear"], False)
+        self.assertIs(events[1]["clear"], True)
+        self.assertEqual(final, {"verdict": "one", "notes": ["a"], "weak": True})
+
     def test_reply_without_probabilities_and_different_without_notes(self):
         cards = [card("a")]
         replies = [weak("320 euros"), weak("I do not know")]

@@ -72,9 +72,14 @@ def holds(text, fact_words):
     return all(word in found for word in fact_words)
 
 
-def _clear(first, reply, weak, limit):
+def weak_fact(answer, question):
+    found = fact(answer, question)
+    return set(found) if found else {normal(answer)}
+
+
+def _clear(first, reply, weak, limit, question):
     if weak:
-        return None, not same_answer(reply["answer"], first["answer"])
+        return None, weak_fact(reply["answer"], question) != weak_fact(first["answer"], question)
     if not has_probs(reply):
         raise Failed()
     value = drop(first, reply)
@@ -94,7 +99,7 @@ def run(cards, question, first, ask, send, limit=LIMIT):
         rest = [card for card in cards if card["id"] != note["id"]]
         try:
             reply = ask(rest)
-            value, is_clear = _clear(first, reply, weak, limit)
+            value, is_clear = _clear(first, reply, weak, limit, question)
         except Failed:
             return {"verdict": "unfinished", "notes": [], "weak": weak}
         event = {"without": [note["id"]], "answer": reply["answer"], "drop": value, "clear": is_clear}
@@ -112,7 +117,7 @@ def run(cards, question, first, ask, send, limit=LIMIT):
         rest = [card for card in cards if card["id"] not in holders]
         try:
             reply = ask(rest)
-            value, is_clear = _clear(first, reply, weak, limit)
+            value, is_clear = _clear(first, reply, weak, limit, question)
         except Failed:
             return {"verdict": "unfinished", "notes": [], "weak": weak}
         event = {"without": holders, "answer": reply["answer"], "drop": value, "clear": is_clear}

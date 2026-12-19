@@ -18,31 +18,6 @@ def weak(text):
     return {"answer": text, "logprobs": None}
 
 
-class WhyWeakVerdictTest(unittest.TestCase):
-    def test_weak_mode_does_not_mark_a_note_when_only_the_words_changed(self):
-        # Spec: "a note is clear when the fact of the answer changed".
-        # Here the fact (320 euros) is the same in every answer and only the
-        # wording changed, so no note is clear. The code compares the whole
-        # answer and marks rate.txt as the note that made it say that.
-        cards = [
-            {"id": "printer.txt", "name": "printer.txt", "text": "The printer is out of ink."},
-            {"id": "rate.txt", "name": "rate.txt", "text": "My day rate at Quernby Bakery is 320 euros."},
-        ]
-        question = "What is my day rate at Quernby Bakery?"
-        first = weak("320 euros")
-        replies = [weak("It is 320 euros"), weak("320 euros"), weak("320 euros")]
-
-        def ask(rest):
-            return replies.pop(0)
-
-        events = []
-        final = why.run(cards, question, first, ask, events.append)
-        self.assertIs(events[0]["clear"], False,
-                      "rate.txt is marked clear although the fact did not change")
-        self.assertEqual(final["verdict"], "not_notes",
-                         "the page would say This note made it say that about rate.txt")
-
-
 class PageTest(unittest.TestCase):
     PREAMBLE = r'''
 "use strict";
