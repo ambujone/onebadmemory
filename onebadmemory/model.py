@@ -32,16 +32,7 @@ def is_cached(name, cache=None):
     if os.path.isdir(name):
         return True
     cache = CACHE if cache is None else cache
-    if not os.path.isdir(cache):
-        return False
-    if os.path.isdir(os.path.join(cache, name)):
-        return True
-    base = name.rstrip("/").split("/")[-1]
-    try:
-        entries = os.listdir(cache)
-    except OSError:
-        return False
-    return any(base in entry for entry in entries)
+    return os.path.isdir(os.path.join(cache, name))
 
 
 def prompt(cards, question):
