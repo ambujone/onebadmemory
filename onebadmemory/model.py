@@ -9,6 +9,7 @@ import sys
 import threading
 import time
 import urllib.request
+from urllib.parse import urlsplit
 
 FRUGL = "frugl"
 DEFAULT_MODEL = "Qwen/Qwen3-1.7B"
@@ -26,6 +27,15 @@ class ModelError(Exception):
 
 def find_frugl():
     return shutil.which(FRUGL)
+
+
+def api_base(url):
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    if parts.scheme not in ("http", "https") or not (
+            host in ("localhost", "::1") or host.startswith("127.")):
+        raise ValueError("Only addresses on this computer can be used with --api.")
+    return url.rstrip("/")
 
 
 def is_cached(name, cache=None):
@@ -50,21 +60,27 @@ def prompt(cards, question):
 
 
 class Model:
-    def __init__(self, name, frugl=None):
+    def __init__(self, name, frugl=None, api=None):
         self.name = name
+        self.api = api
         self.frugl = frugl or shutil.which(FRUGL) or FRUGL
         self.proc = None
         self.reader = None
-        self.base = None
+        self.base = api
         self.state = "starting"
         self.line = ""
         self.ready = threading.Event()
         self.lock = threading.Lock()
+        if api is not None:
+            self.state = "ready"
+            self.ready.set()
 
     def status(self):
         return {"name": self.name, "state": self.state, "line": self.line}
 
     def start(self):
+        if self.api is not None:
+            return
         self.state, self.line, self.base = "starting", "", None
         self.ready.clear()
         cmd = self.frugl if isinstance(self.frugl, list) else [self.frugl]
@@ -121,34 +137,44 @@ class Model:
         proc.stdout.close()
 
     def restart(self):
+        if self.api is not None:
+            return
         self.stop()
         self.start()
 
+    def _post(self, messages, timeout):
+        body = json.dumps({
+            "messages": messages,
+            "temperature": 0,
+            "max_tokens": 60,
+            "logprobs": True,
+            "top_logprobs": 20,
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            self.base + "/chat/completions", data=body,
+            headers={"Content-Type": "application/json"},
+        )
+        with OPENER.open(request, timeout=timeout) as res:
+            data = json.loads(res.read())
+        choice = data["choices"][0]
+        answer = choice["message"]["content"].strip()
+        logprobs = (choice.get("logprobs") or {}).get("content") or []
+        return {"answer": answer, "logprobs": logprobs}
+
     def complete(self, messages):
+        if self.api is not None:
+            try:
+                return self._post(messages, TIMEOUT)
+            except (OSError, ValueError, KeyError, IndexError):
+                raise ModelError(NO_ANSWER)
         with self.lock:
             deadline = time.monotonic() + TIMEOUT
             self.ready.wait(max(0.0, deadline - time.monotonic()))
             if self.state != "ready":
                 self.restart()
                 raise ModelError(NO_ANSWER)
-            body = json.dumps({
-                "messages": messages,
-                "temperature": 0,
-                "max_tokens": 60,
-                "logprobs": True,
-                "top_logprobs": 20,
-            }).encode("utf-8")
-            request = urllib.request.Request(
-                self.base + "/chat/completions", data=body,
-                headers={"Content-Type": "application/json"},
-            )
             try:
-                with OPENER.open(request, timeout=max(0.1, deadline - time.monotonic())) as res:
-                    data = json.loads(res.read())
-                choice = data["choices"][0]
-                answer = choice["message"]["content"].strip()
-                logprobs = (choice.get("logprobs") or {}).get("content") or []
+                return self._post(messages, max(0.1, deadline - time.monotonic()))
             except (OSError, ValueError, KeyError, IndexError):
                 self.restart()
                 raise ModelError(NO_ANSWER)
-            return {"answer": answer, "logprobs": logprobs}

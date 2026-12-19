@@ -21,6 +21,7 @@ def main(argv=None):
     parser.add_argument("folder", nargs="?", help="folder with your notes")
     parser.add_argument("--demo", action="store_true", help="use a fresh copy of the demo notes")
     parser.add_argument("--model", default=model.DEFAULT_MODEL, help="model name or folder")
+    parser.add_argument("--api", metavar="URL", help="use a model server that runs already, such as Ollama")
     parser.add_argument("--yes", action="store_true", help="do not ask before the download")
     args = parser.parse_args(argv)
     if args.demo and args.folder:
@@ -40,18 +41,26 @@ def main(argv=None):
         print(f"The folder {server.display_path(folder)} has no notes.", file=sys.stderr)
         return 1
 
-    if not model.find_frugl():
-        print("Install frugl: brew install ambujone/tap/frugl", file=sys.stderr)
-        return 1
-    if not args.yes and not model.is_cached(args.model):
+    api = None
+    if args.api:
         try:
-            answer = input(model.DOWNLOAD_QUESTION)
-        except EOFError:
-            answer = ""
-        if answer.strip().lower() not in ("y", "yes"):
+            api = model.api_base(args.api)
+        except ValueError as e:
+            print(str(e), file=sys.stderr)
             return 1
+    else:
+        if not model.find_frugl():
+            print("Install frugl: brew install ambujone/tap/frugl or use --api.", file=sys.stderr)
+            return 1
+        if not args.yes and not model.is_cached(args.model):
+            try:
+                answer = input(model.DOWNLOAD_QUESTION)
+            except EOFError:
+                answer = ""
+            if answer.strip().lower() not in ("y", "yes"):
+                return 1
 
-    m = model.Model(args.model)
+    m = model.Model(args.model, api=api)
     m.start()
     httpd = server.make_server(folder, m, demo=args.demo)
     print(f"http://127.0.0.1:{httpd.server_address[1]}/", flush=True)

@@ -180,3 +180,28 @@ class ModelTest(unittest.TestCase):
         self.assertFalse(model.is_cached("Qwen/Qwen3-1.7B-2", cache))
         self.assertFalse(model.is_cached("Qwen3-1.7", cache))
         self.assertTrue(model.is_cached("Qwen3-1.7B", cache))
+
+    def test_api_base_allows_only_this_computer(self):
+        self.assertEqual(model.api_base("http://127.0.0.1:11434/v1/"),
+                         "http://127.0.0.1:11434/v1")
+        self.assertEqual(model.api_base("http://localhost:11434/v1"), "http://localhost:11434/v1")
+        self.assertEqual(model.api_base("http://[::1]:11434/v1"), "http://[::1]:11434/v1")
+        for url in ("https://example.com/v1", "http://192.168.1.10:11434/v1",
+                    "http://example.com", "127.0.0.1:11434/v1"):
+            with self.assertRaises(ValueError, msg=url):
+                model.api_base(url)
+
+    def test_api_model_is_ready_and_does_not_start_frugl(self):
+        patcher = mock.patch.dict(os.environ, self.env)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        m = model.Model(model.DEFAULT_MODEL, frugl=[sys.executable, STANDIN],
+                        api="http://127.0.0.1:9/v1")
+        self.addCleanup(m.stop)
+        self.assertEqual(m.status(), {"name": model.DEFAULT_MODEL, "state": "ready", "line": ""})
+        self.assertEqual(self.start_count(), 0)
+        with self.assertRaises(model.ModelError) as caught:
+            m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
+        self.assertEqual(self.start_count(), 0)
+        self.assertEqual(m.status()["state"], "ready")
