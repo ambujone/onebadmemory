@@ -222,11 +222,11 @@ function contentRect(node, ox, oy) {
 
 function threadPath(ctx, sx, sy, ex, ey, narrow, gx, bx) {
   if (narrow) {
-    const y1 = Math.min(ey, sy + 56);
     ctx.moveTo(sx, sy);
-    ctx.bezierCurveTo(sx, sy + 28, gx, sy + 12, gx, y1);
-    if (ey > y1) ctx.lineTo(gx, ey);
-    ctx.quadraticCurveTo(gx + 6, ey, ex, ey);
+    ctx.bezierCurveTo(sx - 4, sy + 8, gx, sy + 2, gx, sy + 24);
+    ctx.lineTo(gx, ey - 8);
+    ctx.quadraticCurveTo(gx, ey, gx + 8, ey);
+    ctx.lineTo(ex, ey);
   } else {
     ctx.moveTo(sx, sy);
     ctx.bezierCurveTo(sx, sy + 4, bx, sy + 4, bx, sy + 24);
@@ -257,7 +257,6 @@ function drawThreads() {
   const ox = window.scrollX || 0;
   const oy = window.scrollY || 0;
   const text = answerTextRect(answer, ox, oy);
-  const ay = a.bottom + oy;
   const narrow = (window.innerWidth || 0) < 900;
   const t = now();
   const ids = [...threads.notes.keys()];
@@ -308,11 +307,11 @@ function drawThreads() {
     const id = item.id;
     let sx, sy, ex, ey, gx, bx;
     if (narrow) {
-      gx = item.left - 15;
+      gx = 8;
       ex = item.left;
       ey = item.top + item.height / 2;
-      sx = a.left + ox + Math.min(a.width / 2, 28);
-      sy = ay;
+      sx = text.left;
+      sy = text.bottom;
     } else {
       ex = item.left + item.width / 2;
       ey = item.top;
