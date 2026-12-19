@@ -160,6 +160,7 @@ class ServerTest(unittest.TestCase):
             ("/", "text/html; charset=utf-8"),
             ("/page.js", "text/javascript; charset=utf-8"),
             ("/look.css", "text/css; charset=utf-8"),
+            ("/favicon.svg", "image/svg+xml"),
         ):
             status, headers, data = self.request("GET", path)
             self.assertEqual(status, 200, path)
@@ -182,6 +183,17 @@ class ServerTest(unittest.TestCase):
         _, _, data = self.request("GET", "/")
         self.assertIn(b'<details id="notes-box">', data)
         self.assertNotIn(b"<details open", data)
+
+    def test_favicon_is_a_red_circle_on_nothing(self):
+        status, headers, data = self.request("GET", "/favicon.svg")
+        self.assertEqual(status, 200)
+        self.assertEqual(headers["content-type"], "image/svg+xml")
+        text = data.decode("utf-8")
+        self.assertIn("<circle", text)
+        self.assertIn("#b91c26", text)
+        self.assertNotIn("<rect", text)
+        _, _, page = self.request("GET", "/")
+        self.assertIn(b'<link rel="icon" href="/favicon.svg" type="image/svg+xml">', page)
 
     def test_red_is_defined_once_and_not_used_yet(self):
         _, _, data = self.request("GET", "/look.css")
