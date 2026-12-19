@@ -59,6 +59,7 @@ class Model:
         self.state = "starting"
         self.line = ""
         self.ready = threading.Event()
+        self.lock = threading.Lock()
 
     def status(self):
         return {"name": self.name, "state": self.state, "line": self.line}
@@ -124,29 +125,30 @@ class Model:
         self.start()
 
     def complete(self, messages):
-        deadline = time.monotonic() + TIMEOUT
-        self.ready.wait(max(0.0, deadline - time.monotonic()))
-        if self.state != "ready":
-            self.restart()
-            raise ModelError(NO_ANSWER)
-        body = json.dumps({
-            "messages": messages,
-            "temperature": 0,
-            "max_tokens": 60,
-            "logprobs": True,
-            "top_logprobs": 20,
-        }).encode("utf-8")
-        request = urllib.request.Request(
-            self.base + "/chat/completions", data=body,
-            headers={"Content-Type": "application/json"},
-        )
-        try:
-            with OPENER.open(request, timeout=max(0.1, deadline - time.monotonic())) as res:
-                data = json.loads(res.read())
-            choice = data["choices"][0]
-            answer = choice["message"]["content"].strip()
-            logprobs = (choice.get("logprobs") or {}).get("content") or []
-        except (OSError, ValueError, KeyError, IndexError):
-            self.restart()
-            raise ModelError(NO_ANSWER)
-        return {"answer": answer, "logprobs": logprobs}
+        with self.lock:
+            deadline = time.monotonic() + TIMEOUT
+            self.ready.wait(max(0.0, deadline - time.monotonic()))
+            if self.state != "ready":
+                self.restart()
+                raise ModelError(NO_ANSWER)
+            body = json.dumps({
+                "messages": messages,
+                "temperature": 0,
+                "max_tokens": 60,
+                "logprobs": True,
+                "top_logprobs": 20,
+            }).encode("utf-8")
+            request = urllib.request.Request(
+                self.base + "/chat/completions", data=body,
+                headers={"Content-Type": "application/json"},
+            )
+            try:
+                with OPENER.open(request, timeout=max(0.1, deadline - time.monotonic())) as res:
+                    data = json.loads(res.read())
+                choice = data["choices"][0]
+                answer = choice["message"]["content"].strip()
+                logprobs = (choice.get("logprobs") or {}).get("content") or []
+            except (OSError, ValueError, KeyError, IndexError):
+                self.restart()
+                raise ModelError(NO_ANSWER)
+            return {"answer": answer, "logprobs": logprobs}

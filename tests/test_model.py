@@ -3,6 +3,7 @@ import os
 import shutil
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -116,6 +117,42 @@ class ModelTest(unittest.TestCase):
         self.wait_starts(2)
         time.sleep(0.3)
         self.assertEqual(self.start_count(), 2)
+
+    def test_two_threads_in_complete_do_not_start_frugl_at_once(self):
+        m = self.make(wait=False, STANDIN_DIE="1")
+        self.assertTrue(m.ready.wait(10))
+        real_start = m.start
+        guard = threading.Lock()
+        active = [0]
+        most = [0]
+
+        def counted_start():
+            with guard:
+                active[0] += 1
+                most[0] = max(most[0], active[0])
+            try:
+                real_start()
+                time.sleep(0.3)
+            finally:
+                with guard:
+                    active[0] -= 1
+
+        m.start = counted_start
+        errors = []
+
+        def run():
+            try:
+                m.complete(model.prompt([{"text": "note"}], "question"))
+            except model.ModelError as e:
+                errors.append(e)
+
+        threads = [threading.Thread(target=run) for _ in range(2)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(10)
+        self.assertEqual(most[0], 1, "frugl was started twice at once")
+        self.assertEqual(len(errors), 2)
 
     def test_model_that_did_not_start_is_broken(self):
         m = self.make(wait=False, STANDIN_DIE="1")
