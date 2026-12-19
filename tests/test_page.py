@@ -72,7 +72,7 @@ const sandbox = {
   console: console,
 };
 const source = fs.readFileSync(process.argv[2], "utf8")
-  + "\n;globalThis.__page = {showVerdict, showModel, refresh, showResult, showAfterPull, pullNotes, putBack, putBackOne, runWhy, threadStrength};";
+  + "\n;globalThis.__page = {showVerdict, showModel, refresh, showResult, showAfterPull, pullNotes, putBack, putBackOne, runWhy, threadStrength, threadPoints, strokeThread};";
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
 '''
@@ -259,6 +259,35 @@ check("without numbers every unmarked thread stays the same",
 check("a marked note is full",
       s(0, false, true) === 1 && s(null, true, true) === 1,
       "a marked note is not full");
+''')
+
+    def test_a_torn_thread_keeps_to_its_own_path(self):
+        self.run_page(r'''
+const points = sandbox.__page.threadPoints(16, 100, 48, 300, true, 8, 0);
+check("the narrow thread stays left of all text above the card",
+      points.every(p => p.y < 300 - 8 ? p.x <= 16 : true),
+      "a point sits over text: " + JSON.stringify(points.filter(p => p.y < 292 && p.x > 16)));
+const wide = sandbox.__page.threadPoints(560, 100, 700, 400, false, 0, 520);
+const drawn = [];
+const ctx = {moveTo: (x, y) => drawn.push({x: x, y: y}),
+             lineTo: (x, y) => drawn.push({x: x, y: y})};
+sandbox.__page.strokeThread(ctx, wide, 1);
+check("the tear starts as nothing at the card",
+      drawn.length === 1 && drawn[0].x === wide[wide.length - 1].x,
+      "the first frame draws " + drawn.length + " points");
+drawn.length = 0;
+sandbox.__page.strokeThread(ctx, wide, 0.5);
+const start = Math.round(0.5 * (wide.length - 1));
+check("the torn thread follows its normal path",
+      drawn.length === wide.length - start
+      && drawn[0].x === wide[start].x && drawn[0].y === wide[start].y
+      && drawn[drawn.length - 1].x === wide[wide.length - 1].x,
+      "the torn thread leaves its own path");
+drawn.length = 0;
+sandbox.__page.strokeThread(ctx, wide, 0);
+check("with the note back the whole path is drawn",
+      drawn.length === wide.length && drawn[0].x === wide[0].x,
+      "the full path is " + drawn.length + " points of " + wide.length);
 ''')
 
     def test_the_page_keeps_asking_for_the_state_after_a_failed_load(self):
