@@ -104,29 +104,3 @@ check("the page keeps waiting for the AI after one failed load of the state",
 ''')
 
 
-class PutBackOverwriteTest(unittest.TestCase):
-    def setUp(self):
-        self.folder = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, self.folder, True)
-
-    def test_put_back_writes_over_a_file_saved_in_the_gap(self):
-        # Spec: "It never writes over a file." put_back checks that the name
-        # is free and later calls os.rename, which writes over a file that
-        # lands in that gap.
-        path = os.path.join(self.folder, "rate.txt")
-        with open(path, "w", encoding="utf-8") as f:
-            f.write("the old rate")
-        notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "the old rate"})
-        real_rename = os.rename
-
-        def rename_with_a_late_save(src, dst):
-            if os.path.basename(dst) == "rate.txt":
-                with open(dst, "w", encoding="utf-8") as f:
-                    f.write("the new rate, saved while the page was open")
-            real_rename(src, dst)
-
-        with mock.patch("onebadmemory.notes.os.rename", side_effect=rename_with_a_late_save):
-            notes.put_back(self.folder, ["pulled-out/rate.txt"])
-        with open(path, encoding="utf-8") as f:
-            self.assertEqual(f.read(), "the new rate, saved while the page was open",
-                             "put_back wrote the old note over the file that appeared in the gap")

@@ -1,3 +1,4 @@
+import errno
 import os
 import shutil
 import tempfile
@@ -207,6 +208,50 @@ class PullBackTest(unittest.TestCase):
             notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "320"})
         self.assertIn("Permission denied", caught.exception.message)
         self.assertEqual(self.read("rate.txt"), "320")
+
+    def test_put_back_fails_when_the_name_is_taken_in_the_gap(self):
+        self.write("rate.txt", "the old rate")
+        notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "the old rate"})
+        real_link = os.link
+
+        def link_after_a_late_save(src, dst):
+            if os.path.basename(dst) == "rate.txt":
+                with open(dst, "w", encoding="utf-8") as f:
+                    f.write("the new rate, saved while the page was open")
+            real_link(src, dst)
+
+        with mock.patch("onebadmemory.notes.os.link", side_effect=link_after_a_late_save):
+            with self.assertRaises(notes.NotesError) as caught:
+                notes.put_back(self.folder, ["pulled-out/rate.txt"])
+        self.assertIn("File exists", caught.exception.message)
+        self.assertEqual(self.read("rate.txt"), "the new rate, saved while the page was open")
+        self.assertEqual(self.read("pulled-out/rate.txt"), "the old rate")
+
+    def test_move_without_hard_links_copies_the_note_and_removes_the_source(self):
+        self.write("rate.txt", "the old rate")
+        notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "the old rate"})
+        with mock.patch("onebadmemory.notes.os.link",
+                        side_effect=OSError(errno.EPERM, "Operation not permitted")):
+            back = notes.put_back(self.folder, ["pulled-out/rate.txt"])
+        self.assertEqual(back, [{"id": "rate.txt", "name": "rate.txt"}])
+        self.assertEqual(self.read("rate.txt"), "the old rate")
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "pulled-out", "rate.txt")))
+
+    def test_copy_fallback_fails_when_the_name_is_taken_in_the_gap(self):
+        self.write("rate.txt", "the old rate")
+        notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "the old rate"})
+
+        def no_links_after_a_late_save(src, dst):
+            with open(dst, "w", encoding="utf-8") as f:
+                f.write("the new rate, saved while the page was open")
+            raise OSError(errno.EPERM, "Operation not permitted")
+
+        with mock.patch("onebadmemory.notes.os.link", side_effect=no_links_after_a_late_save):
+            with self.assertRaises(notes.NotesError) as caught:
+                notes.put_back(self.folder, ["pulled-out/rate.txt"])
+        self.assertIn("File exists", caught.exception.message)
+        self.assertEqual(self.read("rate.txt"), "the new rate, saved while the page was open")
+        self.assertEqual(self.read("pulled-out/rate.txt"), "the old rate")
 
     def test_failed_second_move_puts_the_first_back(self):
         if os.geteuid() == 0:

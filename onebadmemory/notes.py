@@ -1,5 +1,6 @@
 """Reading and picking notes."""
 
+import errno
 import math
 import os
 import re
@@ -117,17 +118,56 @@ def _free_name(path):
     return f"{root}-{number}{ext}"
 
 
+def _copy_new(src, dst):
+    with open(src, "rb") as f:
+        data = f.read()
+    mode = os.stat(src).st_mode & 0o777
+    fd = os.open(dst, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    try:
+        with os.fdopen(fd, "wb") as out:
+            out.write(data)
+        os.chmod(dst, mode)
+        with open(dst, "rb") as f:
+            if f.read() != data:
+                raise OSError(errno.EIO, os.strerror(errno.EIO))
+    except OSError:
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+        raise
+    os.unlink(src)
+
+
+def _move_one(src, dst):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    try:
+        os.link(src, dst)
+    except FileExistsError:
+        raise
+    except OSError:
+        _copy_new(src, dst)
+        return
+    try:
+        os.unlink(src)
+    except OSError:
+        try:
+            os.unlink(dst)
+        except OSError:
+            pass
+        raise
+
+
 def _move_all(moves):
     moved = []
     try:
         for src, dst in moves:
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            os.rename(src, dst)
+            _move_one(src, dst)
             moved.append((src, dst))
     except OSError as e:
         for src, dst in reversed(moved):
             try:
-                os.rename(dst, src)
+                _move_one(dst, src)
             except OSError:
                 pass
         raise NotesError(e.strerror or str(e), 500)
