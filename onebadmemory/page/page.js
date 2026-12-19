@@ -201,10 +201,8 @@ function buildCard(note) {
   li.append(el("h3", "card-name", note.name));
   li.append(el("p", "card-text", note.text));
   if (note.cut) li.append(el("p", "card-cut", "Only the start of this note was read."));
-  const without = el("div", "without");
+  const without = el("p", "without");
   without.hidden = true;
-  without.append(el("p", "without-label"));
-  without.append(el("p", "without-text"));
   li.append(without);
   const pull = el("button", "card-pull", "Pull it out");
   pull.type = "button";
@@ -251,13 +249,16 @@ function cardFor(id) {
   return null;
 }
 
-function setWithout(card, label, text) {
+function setPending(card) {
   const box = card.querySelector(".without");
   box.hidden = false;
-  box.querySelector(".without-label").textContent = label;
-  const line = box.querySelector(".without-text");
-  line.textContent = text;
-  line.hidden = !text;
+  box.replaceChildren("Asking without this note...");
+}
+
+function setWithoutAnswer(card, answer) {
+  const box = card.querySelector(".without");
+  box.hidden = false;
+  box.replaceChildren("Without this note it says: ", el("strong", "", answer));
 }
 
 function showVerdict(event) {
@@ -334,7 +335,7 @@ async function runWhy() {
   hideError();
   for (const card of document.querySelectorAll("#cards .card")) {
     card.dataset.state = "pending";
-    setWithout(card, "Asking without this note...", "");
+    setPending(card);
   }
   let res;
   try {
@@ -364,7 +365,7 @@ async function runWhy() {
       const card = cardFor(event.without[0]);
       if (card) {
         card.dataset.state = "done";
-        setWithout(card, "Without this note", event.answer);
+        setWithoutAnswer(card, event.answer);
       }
     }
   };

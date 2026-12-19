@@ -335,12 +335,12 @@ button:focus-visible {
   font-size: 1.25rem;
 }
 
-.card.culprit .card-cut,
-.card.culprit .without-label {
+.card.culprit .card-cut {
   color: rgba(255, 255, 255, 0.85);
 }
 
 .card.culprit .without {
+  color: #ffffff;
   border-top-color: rgba(255, 255, 255, 0.3);
 }
 
@@ -370,20 +370,10 @@ button:focus-visible {
 }
 
 .without {
-  margin-top: 1rem;
+  margin: 1rem 0 0;
   padding-top: 0.75rem;
   border-top: 1px solid rgba(31, 38, 51, 0.1);
-}
-
-.without-label {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-.without-text {
-  margin: 0.15rem 0 0;
-  font-size: 1rem;
+  font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
 

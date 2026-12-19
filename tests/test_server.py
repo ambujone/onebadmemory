@@ -228,9 +228,17 @@ class ServerTest(unittest.TestCase):
             "The test did not finish",
             "This note made it say that. Is it out of date?",
             "Asking without this note...",
-            "Without this note",
+            "Without this note it says: ",
         ):
             self.assertIn(phrase, js)
+
+    def test_proof_line_is_large_bold_and_white_on_the_red_card(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        block = re.search(r"(?m)^\.without \{[^}]*\}", css).group(0)
+        self.assertIn("font-size: 1.1rem", block)
+        culprit = css[css.index(".card.culprit .without {"):css.index("}", css.index(".card.culprit .without {"))]
+        self.assertIn("color: #ffffff", culprit)
 
     def test_page_has_pull_and_put_back_controls(self):
         _, _, data = self.request("GET", "/")
