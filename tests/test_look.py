@@ -51,6 +51,18 @@ class LookTest(unittest.TestCase):
         sizes = set(re.findall(r"font-size:\s*([\d.]+)rem", rest))
         self.assertLessEqual(len(sizes), 4, sorted(sizes))
 
+    def test_ask_something_else_buttons_sit_at_the_heading_on_a_wide_window(self):
+        css = read("look.css")
+        wide = css[css.index("@media (min-width: 900px)"):]
+        self.assertIn("justify-items: center", wide, "the first view lost its centered questions")
+        start = wide.index("#ask-else:not([hidden]) + .demo-questions")
+        block = wide[start:wide.index("}", start)]
+        self.assertIn("display: flex", block)
+        self.assertIn("flex-wrap: wrap", block)
+        html = read("index.html")
+        self.assertLess(html.index('id="ask-else"'), html.index("demo-questions"),
+                        "the buttons do not follow Ask something else in the page")
+
     def test_wide_cards_use_three_columns_for_three_or_more(self):
         css = read("look.css")
         wide = css[css.index("@media (min-width: 900px)"):]

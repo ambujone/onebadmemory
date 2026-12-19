@@ -453,6 +453,11 @@ button:focus-visible {
     justify-items: center;
   }
 
+  #ask-else:not([hidden]) + .demo-questions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
   .asked, .answer, #read-count, #actions, .verdict, .weak, .before, .back-hint {
     text-align: center;
   }
