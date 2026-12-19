@@ -4,6 +4,8 @@ One bad memory made my AI lie.
 
 Ask your notes a question and a small AI answers. An old note can make it lie. This page shows which note did it. Pull it out and ask again. Nothing leaves your computer.
 
+![The answer 320 euros with a red thread to the old note that made it say that](docs/demo.png)
+
 ## Start it
 
 You need Python 3.9 or newer and frugl. It runs on a Mac with Apple silicon. Linux with an NVIDIA GPU was not tried. The AI downloads 4.1 GB and needs about 2.3 GB of memory.
