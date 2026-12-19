@@ -6,14 +6,14 @@ Ask your notes a question and a small AI answers. An old note can make it lie. T
 
 ## Start it
 
-You need Python 3.9 and frugl. It runs on a Mac with Apple silicon. Linux with an NVIDIA GPU was not tried. The AI downloads 4.1 GB and needs about 2.3 GB of memory.
+You need Python 3.9 or newer and frugl. It runs on a Mac with Apple silicon. Linux with an NVIDIA GPU was not tried. The AI downloads 4.1 GB and needs about 2.3 GB of memory.
 
     brew install ambujone/tap/frugl
     git clone https://github.com/ambujone/onebadmemory
     cd onebadmemory
     python3 -m onebadmemory --demo
 
-It prints the address.
+It prints an address. Open it in your browser.
 
 With your own notes:
 
@@ -23,7 +23,7 @@ For a server that runs here, such as Ollama:
 
     python3 -m onebadmemory ~/notes --api http://localhost:11434/v1
 
-Only addresses on this computer work. A server that does not say how sure it is gives a weaker test. Ollama was not tried.
+Only addresses on this computer work. Ollama was not tried.
 
 ## Try the demo
 
