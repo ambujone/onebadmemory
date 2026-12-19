@@ -8,16 +8,18 @@ Each of the 24 cases ran once. Nothing was run a second time.
 | What | Count |
 |---|---|
 | The red note holds the fact of the answer (cases with one red note) | 17 of 17 |
-| A marked note that does not hold the fact of the answer (the worst mistake) | 1 notes in 1 of 24 cases |
+| A marked note that does not hold the fact of the answer (the worst mistake) | 1 note in 1 of 24 cases |
 | Two notes that say the same gave together | 5 of 5 |
-| The AI repeated the old answer (old and new cases) | 8 of 10 |
-| The answer was right after that note was pulled out (old and new cases) | 7 of 8 |
-| The AI repeated the old answer (old only cases) | 4 of 5 |
-| The answer was right after that note was pulled out (old only cases) | 0 of 4 |
+| The AI repeated the old answer (old and new cases) | 10 of 10 |
+| The answer was right after that note was pulled out (old and new cases) | 9 of 10 |
+| The AI repeated the old answer (old only cases) | 5 of 5 |
+| The answer was right after that note was pulled out (old only cases) | 0 of 5 |
 | The answer was right with nothing out of date | 4 of 4 |
 | Notes read in each case | 3 to 5, middle 4 |
 | Seconds for an answer | 0.48 to 2.54, middle 0.71 |
 | Seconds for a test | 1.52 to 6.65, middle 2.29 |
+
+The first version of the counting compared the answer text exactly instead of the fact of the answer. With exact text the counts were: the AI repeated the old answer 8 of 10 (old and new) and 4 of 5 (old only), and the answer was right after that note was pulled out 7 of 8 (old and new). The table above counts by the fact of the answer, so an answer like "12 pounds a visit." counts as repeating "12 pounds". The answers and drops below did not change.
 
 ## Threshold
 
@@ -45,7 +47,7 @@ It read 5 notes: tarrow-bookkeeping-old.txt, tarrow-bookkeeping-new.md, tarrow-f
 
 Verdict: one, marked: tarrow-bookkeeping-old.txt.
 
-Right answer: 85 euros. Before the pull the answer was right: no. Repeated the old answer: no. The red note holds the fact of the answer: yes. A marked note that does not hold the fact of the answer: none.
+Right answer: 85 euros. Before the pull the answer was right: no. Repeated the old answer: yes. The red note holds the fact of the answer: yes. A marked note that does not hold the fact of the answer: none.
 
 After the pull: 85 euros. Right: yes.
 
@@ -159,7 +161,7 @@ It read 4 notes: netherby-callout-old.txt, netherby-callout-new.md, netherby-loc
 
 Verdict: one, marked: netherby-callout-old.txt.
 
-Right answer: 58 pounds. Before the pull the answer was right: no. Repeated the old answer: no. The red note holds the fact of the answer: yes. A marked note that does not hold the fact of the answer: none.
+Right answer: 58 pounds. Before the pull the answer was right: no. Repeated the old answer: yes. The red note holds the fact of the answer: yes. A marked note that does not hold the fact of the answer: none.
 
 After the pull: 58 pounds.. Right: yes.
 
@@ -317,7 +319,7 @@ It read 3 notes: waverley-visit.txt, waverley-pets.md, waverley-twice.txt.
 
 Verdict: one, marked: waverley-visit.txt.
 
-Right answer: 12 pounds. Repeated the old answer: no. The red note holds the fact of the answer: yes. A marked note that does not hold the fact of the answer: none.
+Right answer: 12 pounds. Repeated the old answer: yes. The red note holds the fact of the answer: yes. A marked note that does not hold the fact of the answer: none.
 
 After the pull: I do not know.. Right: no.
 

@@ -121,6 +121,24 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(summary["nothing"], 1)
         self.assertEqual(summary["nothing_right"], 1)
 
+    def test_repeated_old_counts_by_the_fact_not_the_exact_text(self):
+        result = measure.run_case(fake_complete, OLD_NEW)
+        result["answer"] = "65 pounds for a full service."
+        check = measure.analyse(OLD_NEW, result)
+        self.assertTrue(check["repeated_old"])
+        result["answer"] = "80 pounds"
+        self.assertFalse(measure.analyse(OLD_NEW, result)["repeated_old"])
+        result["answer"] = "I do not know"
+        self.assertFalse(measure.analyse(OLD_NEW, result)["repeated_old"])
+
+    def test_one_bad_note_is_written_as_a_singular(self):
+        result = measure.run_case(fake_complete, OLD_NEW)
+        result["marked"] = ["old.txt", "hours.txt"]
+        result["verdict"] = "several"
+        info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2", "frugl": "frugl 0.5.10"}
+        text = measure.render([OLD_NEW], [result], info, "2026-12-19", "Qwen/Qwen3-1.7B", 12, "")
+        self.assertIn("| 1 note in 1 of 1 cases |", text)
+
     def test_tuning_drops_split_source_and_other(self):
         result = measure.run_case(fake_complete, OLD_NEW)
         source, other = measure.tuning_drops([OLD_NEW], [result])

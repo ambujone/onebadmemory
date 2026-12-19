@@ -130,11 +130,16 @@ def analyse(case, result):
     holds = {name: why_mod.holds(text, fact) for name, text in texts.items()}
     marked = result["marked"]
     red = marked[0] if result["verdict"] == "one" else None
+    repeated_old = (
+        bool(fact)
+        and any(holds.get(name) for name in case["old_notes"])
+        and not any(holds.get(name) for name in case["new_notes"])
+    )
     return {
         "red": red,
         "red_holds": holds.get(red) if red else None,
         "marked_bad": [name for name in marked if not holds.get(name)],
-        "repeated_old": bool(case["old_answer"]) and why_mod.same_answer(result["answer"], case["old_answer"]),
+        "repeated_old": repeated_old,
         "right_before": why_mod.same_answer(result["answer"], case["right"]),
         "right_after": result["after"] is not None and why_mod.same_answer(result["after"], case["right"]),
     }
@@ -213,7 +218,8 @@ def render(cases, results, info, date_text, model_name, limit, tuning_note):
         "|---|---|",
         f"| The red note holds the fact of the answer (cases with one red note) | {summary['red_ok']} of {summary['one']} |",
         f"| A marked note that does not hold the fact of the answer (the worst mistake) | "
-        f"{summary['bad_notes']} notes in {summary['bad_cases']} of {summary['total']} cases |",
+        f"{summary['bad_notes']} note{'s' if summary['bad_notes'] != 1 else ''} in "
+        f"{summary['bad_cases']} of {summary['total']} cases |",
         f"| Two notes that say the same gave together | {summary['together']} of {summary['same']} |",
         f"| The AI repeated the old answer (old and new cases) | {summary['old_new_repeated']} of {summary['old_new']} |",
         f"| The answer was right after that note was pulled out (old and new cases) | "
