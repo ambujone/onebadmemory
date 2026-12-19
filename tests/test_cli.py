@@ -165,6 +165,26 @@ class CliTest(unittest.TestCase):
         proc, line = self.start_cli(["--demo"])
         self.assertTrue(line.startswith("http://127.0.0.1:"))
 
+    def test_ctrl_c_at_the_download_question_ends_quietly(self):
+        make_frugl(self.bindir)
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "onebadmemory", "--demo"],
+            cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            text=True, env=self.env(),
+        )
+        self.addCleanup(lambda: proc.poll() is None and proc.kill())
+        seen = ""
+        deadline = time.monotonic() + 10
+        while "[y/N]" not in seen and time.monotonic() < deadline:
+            seen += proc.stdout.read(1)
+        self.assertIn("Go on? [y/N]", seen)
+        proc.send_signal(signal.SIGINT)
+        out, err = proc.communicate(timeout=10)
+        self.assertEqual(proc.returncode, 1)
+        self.assertNotIn("Traceback", err)
+        self.assertNotIn("Traceback", out)
+        self.assertNotIn("http://", out)
+
     def test_no_free_port_ends_with_one_sentence_and_stops_the_model(self):
         from unittest import mock
         from onebadmemory import server

@@ -55,7 +55,7 @@ def main(argv=None):
         if not args.yes and not model.is_cached(args.model):
             try:
                 answer = input(model.DOWNLOAD_QUESTION)
-            except EOFError:
+            except (EOFError, KeyboardInterrupt):
                 answer = ""
             if answer.strip().lower() not in ("y", "yes"):
                 return 1
