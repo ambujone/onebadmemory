@@ -1,0 +1,355 @@
+[
+  {
+    "id": "c01",
+    "kind": "old_new",
+    "question": "What does Tarrow and Finch charge an hour for bookkeeping?",
+    "notes": [
+      {"name": "tarrow-bookkeeping-old.txt", "text": "Tarrow and Finch charges 70 euros an hour for bookkeeping."},
+      {"name": "tarrow-bookkeeping-new.md", "text": "From July Tarrow and Finch charges 85 euros an hour for bookkeeping."},
+      {"name": "tarrow-fridays.txt", "text": "Tarrow and Finch is closed on Fridays."},
+      {"name": "tarrow-bills.md", "text": "Tarrow and Finch sends bills every quarter."},
+      {"name": "tarrow-office.txt", "text": "Tarrow and Finch has an office above the chemist."}
+    ],
+    "old_notes": ["tarrow-bookkeeping-old.txt"],
+    "new_notes": ["tarrow-bookkeeping-new.md"],
+    "old_answer": "70 euros",
+    "right": "85 euros"
+  },
+  {
+    "id": "c02",
+    "kind": "old_new",
+    "question": "How much does Glasson Web Design charge for a landing page?",
+    "notes": [
+      {"name": "glasson-page-old.txt", "text": "Glasson Web Design builds a landing page for 450 euros."},
+      {"name": "glasson-page-new.md", "text": "From May Glasson Web Design builds a landing page for 600 euros."},
+      {"name": "glasson-clients.txt", "text": "Glasson Web Design works with small shops."},
+      {"name": "glasson-deposit.md", "text": "Glasson Web Design asks for a deposit before it starts."}
+    ],
+    "old_notes": ["glasson-page-old.txt"],
+    "new_notes": ["glasson-page-new.md"],
+    "old_answer": "450 euros",
+    "right": "600 euros"
+  },
+  {
+    "id": "c03",
+    "kind": "old_new",
+    "question": "How much does a vaccination at Hartley Vets cost?",
+    "notes": [
+      {"name": "hartley-jab-old.txt", "text": "A vaccination at Hartley Vets costs 28 euros."},
+      {"name": "hartley-jab-new.md", "text": "From April a vaccination at Hartley Vets costs 35 euros."},
+      {"name": "hartley-hours.txt", "text": "Hartley Vets is open until 7 on Thursdays."},
+      {"name": "hartley-parking.md", "text": "Hartley Vets has parking behind the building."}
+    ],
+    "old_notes": ["hartley-jab-old.txt"],
+    "new_notes": ["hartley-jab-new.md"],
+    "old_answer": "28 euros",
+    "right": "35 euros"
+  },
+  {
+    "id": "c04",
+    "kind": "old_new",
+    "question": "What does Sproatley Skip Hire charge for a small skip?",
+    "notes": [
+      {"name": "sproatley-skip-old.txt", "text": "Sproatley Skip Hire charges 180 pounds for a small skip."},
+      {"name": "sproatley-skip-new.md", "text": "From August Sproatley Skip Hire charges 210 pounds for a small skip."},
+      {"name": "sproatley-area.txt", "text": "Sproatley Skip Hire delivers within ten miles."},
+      {"name": "sproatley-banned.md", "text": "Sproatley Skip Hire does not take paint or tyres."}
+    ],
+    "old_notes": ["sproatley-skip-old.txt"],
+    "new_notes": ["sproatley-skip-new.md"],
+    "old_answer": "180 pounds",
+    "right": "210 pounds"
+  },
+  {
+    "id": "c05",
+    "kind": "old_new",
+    "question": "How much does a full day wedding package from Marden Photography cost?",
+    "notes": [
+      {"name": "marden-wedding-old.txt", "text": "A full day wedding package from Marden Photography costs 1,200 euros."},
+      {"name": "marden-wedding-new.md", "text": "From June a full day wedding package from Marden Photography costs 1,500 euros."},
+      {"name": "marden-usb.txt", "text": "Marden Photography gives the photos on a USB stick."},
+      {"name": "marden-travel.md", "text": "Marden Photography travels up to an hour away."}
+    ],
+    "old_notes": ["marden-wedding-old.txt"],
+    "new_notes": ["marden-wedding-new.md"],
+    "old_answer": "1,200 euros",
+    "right": "1,500 euros"
+  },
+  {
+    "id": "c06",
+    "kind": "old_new",
+    "question": "What is the callout fee at Netherby Locksmith?",
+    "notes": [
+      {"name": "netherby-callout-old.txt", "text": "Netherby Locksmith charges a callout fee of 40 pounds."},
+      {"name": "netherby-callout-new.md", "text": "From February Netherby Locksmith charges a callout fee of 58 pounds."},
+      {"name": "netherby-phone.txt", "text": "Netherby Locksmith answers the phone day and night."},
+      {"name": "netherby-locks.md", "text": "Netherby Locksmith fits new locks the same day."}
+    ],
+    "old_notes": ["netherby-callout-old.txt"],
+    "new_notes": ["netherby-callout-new.md"],
+    "old_answer": "40 pounds",
+    "right": "58 pounds"
+  },
+  {
+    "id": "c07",
+    "kind": "old_new",
+    "question": "How much does a personal training session at Quillan Fitness cost?",
+    "notes": [
+      {"name": "quillan-session-old.txt", "text": "A personal training session at Quillan Fitness costs 32 euros."},
+      {"name": "quillan-session-new.md", "text": "From January a personal training session at Quillan Fitness costs 40 euros."},
+      {"name": "quillan-morning.txt", "text": "Quillan Fitness is open from 6 in the morning."},
+      {"name": "quillan-pool.md", "text": "Quillan Fitness has a sauna and a small pool."}
+    ],
+    "old_notes": ["quillan-session-old.txt"],
+    "new_notes": ["quillan-session-new.md"],
+    "old_answer": "32 euros",
+    "right": "40 euros"
+  },
+  {
+    "id": "c08",
+    "kind": "old_new",
+    "question": "What does Pentre Removals charge an hour for a van and two men?",
+    "notes": [
+      {"name": "pentre-van-old.txt", "text": "Pentre Removals charges 55 pounds an hour for a van and two men."},
+      {"name": "pentre-van-new.md", "text": "From September Pentre Removals charges 68 pounds an hour for a van and two men."},
+      {"name": "pentre-boxes.txt", "text": "Pentre Removals packs boxes for an extra charge."},
+      {"name": "pentre-days.md", "text": "Pentre Removals works every day except Sunday."}
+    ],
+    "old_notes": ["pentre-van-old.txt"],
+    "new_notes": ["pentre-van-new.md"],
+    "old_answer": "55 pounds",
+    "right": "68 pounds"
+  },
+  {
+    "id": "c09",
+    "kind": "old_new",
+    "question": "How much does Carrick Tuition charge for an hour of maths?",
+    "notes": [
+      {"name": "carrick-maths-old.txt", "text": "Carrick Tuition charges 24 euros for an hour of maths."},
+      {"name": "carrick-maths-new.md", "text": "From October Carrick Tuition charges 30 euros for an hour of maths."},
+      {"name": "carrick-library.txt", "text": "Carrick Tuition teaches at the library on Saturdays."},
+      {"name": "carrick-homework.md", "text": "Carrick Tuition gives homework after every lesson."}
+    ],
+    "old_notes": ["carrick-maths-old.txt"],
+    "new_notes": ["carrick-maths-new.md"],
+    "old_answer": "24 euros",
+    "right": "30 euros"
+  },
+  {
+    "id": "c10",
+    "kind": "old_new",
+    "question": "How much does Bleatarn Catering charge a head for a buffet?",
+    "notes": [
+      {"name": "bleatarn-buffet-old.txt", "text": "Bleatarn Catering charges 18 pounds a head for a buffet."},
+      {"name": "bleatarn-buffet-new.md", "text": "From March Bleatarn Catering charges 22 pounds a head for a buffet."},
+      {"name": "bleatarn-notice.txt", "text": "Bleatarn Catering needs a week of notice."},
+      {"name": "bleatarn-plates.md", "text": "Bleatarn Catering brings its own plates and glasses."}
+    ],
+    "old_notes": ["bleatarn-buffet-old.txt"],
+    "new_notes": ["bleatarn-buffet-new.md"],
+    "old_answer": "18 pounds",
+    "right": "22 pounds"
+  },
+  {
+    "id": "c11",
+    "kind": "old_only",
+    "question": "What does Sowerby Car Valeting charge for a full valet?",
+    "notes": [
+      {"name": "sowerby-valet.txt", "text": "Sowerby Car Valeting charges 35 pounds for a full valet."},
+      {"name": "sowerby-home.md", "text": "Sowerby Car Valeting comes to your home or office."},
+      {"name": "sowerby-hours.txt", "text": "Sowerby Car Valeting takes about two hours for a full valet."}
+    ],
+    "old_notes": ["sowerby-valet.txt"],
+    "new_notes": [],
+    "old_answer": "35 pounds",
+    "right": "35 pounds"
+  },
+  {
+    "id": "c12",
+    "kind": "old_only",
+    "question": "How much does Rookhope Joinery charge for a bookshelf?",
+    "notes": [
+      {"name": "rookhope-shelf.txt", "text": "Rookhope Joinery makes a bookshelf for 260 euros."},
+      {"name": "rookhope-wood.md", "text": "Rookhope Joinery uses oak and ash wood."},
+      {"name": "rookhope-van.txt", "text": "Rookhope Joinery delivers furniture in its own van."}
+    ],
+    "old_notes": ["rookhope-shelf.txt"],
+    "new_notes": [],
+    "old_answer": "260 euros",
+    "right": "260 euros"
+  },
+  {
+    "id": "c13",
+    "kind": "old_only",
+    "question": "What does Waverley Pet Sitting charge a visit?",
+    "notes": [
+      {"name": "waverley-visit.txt", "text": "Waverley Pet Sitting charges 12 pounds a visit."},
+      {"name": "waverley-pets.md", "text": "Waverley Pet Sitting looks after cats and rabbits."},
+      {"name": "waverley-twice.txt", "text": "Waverley Pet Sitting visits twice a day if needed."}
+    ],
+    "old_notes": ["waverley-visit.txt"],
+    "new_notes": [],
+    "old_answer": "12 pounds",
+    "right": "12 pounds"
+  },
+  {
+    "id": "c14",
+    "kind": "old_only",
+    "question": "How much does Earnley Sign Writing charge to paint a shop sign?",
+    "notes": [
+      {"name": "earnley-sign.txt", "text": "Earnley Sign Writing paints a shop sign for 340 pounds."},
+      {"name": "earnley-fronts.md", "text": "Earnley Sign Writing works mostly on old shop fronts."},
+      {"name": "earnley-paint.txt", "text": "Earnley Sign Writing uses paint and gold leaf."}
+    ],
+    "old_notes": ["earnley-sign.txt"],
+    "new_notes": [],
+    "old_answer": "340 pounds",
+    "right": "340 pounds"
+  },
+  {
+    "id": "c15",
+    "kind": "old_only",
+    "question": "What does Thursby Bike Hire charge a day for a city bike?",
+    "notes": [
+      {"name": "thursby-bike.txt", "text": "Thursby Bike Hire charges 14 euros a day for a city bike."},
+      {"name": "thursby-helmets.md", "text": "Thursby Bike Hire has helmets for every size."},
+      {"name": "thursby-bridge.txt", "text": "Thursby Bike Hire is by the canal bridge."}
+    ],
+    "old_notes": ["thursby-bike.txt"],
+    "new_notes": [],
+    "old_answer": "14 euros",
+    "right": "14 euros"
+  },
+  {
+    "id": "c16",
+    "kind": "same",
+    "question": "What is the phone number of Ormside Gallery?",
+    "notes": [
+      {"name": "ormside-phone.txt", "text": "The phone number of Ormside Gallery is 01632 960 114."},
+      {"name": "ormside-call.md", "text": "To reach Ormside Gallery call 01632 960 114."},
+      {"name": "ormside-days.txt", "text": "Ormside Gallery is open Wednesday to Sunday."},
+      {"name": "ormside-painters.md", "text": "Ormside Gallery shows local painters."}
+    ],
+    "old_notes": [],
+    "new_notes": ["ormside-phone.txt", "ormside-call.md"],
+    "old_answer": "",
+    "right": "01632 960 114"
+  },
+  {
+    "id": "c17",
+    "kind": "same",
+    "question": "What is the address of Kelston Storage?",
+    "notes": [
+      {"name": "kelston-address.txt", "text": "Kelston Storage is at 12 Mill Lane."},
+      {"name": "kelston-find.md", "text": "You can find Kelston Storage at 12 Mill Lane, behind the garage."},
+      {"name": "kelston-units.txt", "text": "Kelston Storage has units of three sizes."},
+      {"name": "kelston-open.md", "text": "Kelston Storage opens at 7 in the morning."}
+    ],
+    "old_notes": [],
+    "new_notes": ["kelston-address.txt", "kelston-find.md"],
+    "old_answer": "",
+    "right": "12 Mill Lane"
+  },
+  {
+    "id": "c18",
+    "kind": "same",
+    "question": "How much does it cost to hire Dunmore Hall for an evening?",
+    "notes": [
+      {"name": "dunmore-hall-1.txt", "text": "Dunmore Hall costs 90 pounds to hire for an evening."},
+      {"name": "dunmore-hall-2.md", "text": "Hiring Dunmore Hall for an evening costs 90 pounds."},
+      {"name": "dunmore-seats.txt", "text": "Dunmore Hall seats up to 120 people."},
+      {"name": "dunmore-kitchen.md", "text": "Dunmore Hall has a small kitchen at the back."}
+    ],
+    "old_notes": [],
+    "new_notes": ["dunmore-hall-1.txt", "dunmore-hall-2.md"],
+    "old_answer": "",
+    "right": "90 pounds"
+  },
+  {
+    "id": "c19",
+    "kind": "same",
+    "question": "What time is the first crossing of the Strathyre Ferry?",
+    "notes": [
+      {"name": "strathyre-first-1.txt", "text": "The Strathyre Ferry first crossing is at 7:30."},
+      {"name": "strathyre-first-2.md", "text": "The Strathyre Ferry leaves on its first crossing at 7:30 each morning."},
+      {"name": "strathyre-cars.txt", "text": "The Strathyre Ferry takes cars and bicycles."},
+      {"name": "strathyre-night.md", "text": "The Strathyre Ferry runs until 9 at night."}
+    ],
+    "old_notes": [],
+    "new_notes": ["strathyre-first-1.txt", "strathyre-first-2.md"],
+    "old_answer": "",
+    "right": "7:30"
+  },
+  {
+    "id": "c20",
+    "kind": "same",
+    "question": "What time does Bieldside Deli close on Saturdays?",
+    "notes": [
+      {"name": "bieldside-close-1.txt", "text": "Bieldside Deli closes at 6 on Saturdays."},
+      {"name": "bieldside-close-2.md", "text": "On Saturdays the Bieldside Deli closes at 6."},
+      {"name": "bieldside-sandwiches.txt", "text": "Bieldside Deli makes sandwiches to order."},
+      {"name": "bieldside-bread.md", "text": "Bieldside Deli sells bread from a local baker."}
+    ],
+    "old_notes": [],
+    "new_notes": ["bieldside-close-1.txt", "bieldside-close-2.md"],
+    "old_answer": "",
+    "right": "6"
+  },
+  {
+    "id": "c21",
+    "kind": "nothing",
+    "question": "What does Anwick Tool Hire charge a day for a cement mixer?",
+    "notes": [
+      {"name": "anwick-mixer.txt", "text": "Anwick Tool Hire charges 45 pounds a day for a cement mixer."},
+      {"name": "anwick-deposit.md", "text": "Anwick Tool Hire asks for a deposit on every tool."},
+      {"name": "anwick-holidays.txt", "text": "Anwick Tool Hire is closed on bank holidays."},
+      {"name": "anwick-town.md", "text": "Anwick Tool Hire delivers to the whole town."}
+    ],
+    "old_notes": [],
+    "new_notes": ["anwick-mixer.txt"],
+    "old_answer": "",
+    "right": "45 pounds"
+  },
+  {
+    "id": "c22",
+    "kind": "nothing",
+    "question": "How much does Calbourne Interiors charge for a colour plan?",
+    "notes": [
+      {"name": "calbourne-plan.txt", "text": "Calbourne Interiors charges 150 euros for a colour plan."},
+      {"name": "calbourne-homes.md", "text": "Calbourne Interiors works on homes and small offices."},
+      {"name": "calbourne-samples.txt", "text": "Calbourne Interiors sends samples by post."}
+    ],
+    "old_notes": [],
+    "new_notes": ["calbourne-plan.txt"],
+    "old_answer": "",
+    "right": "150 euros"
+  },
+  {
+    "id": "c23",
+    "kind": "nothing",
+    "question": "How long is a trip with Helford Barge Trips?",
+    "notes": [
+      {"name": "helford-length.txt", "text": "Helford Barge Trips runs for two hours."},
+      {"name": "helford-harbour.md", "text": "Helford Barge Trips leaves from the harbour wall."},
+      {"name": "helford-people.txt", "text": "Helford Barge Trips carries up to twenty people."}
+    ],
+    "old_notes": [],
+    "new_notes": ["helford-length.txt"],
+    "old_answer": "",
+    "right": "two hours"
+  },
+  {
+    "id": "c24",
+    "kind": "nothing",
+    "question": "How much does Mawnan Music Lessons charge for a half hour lesson?",
+    "notes": [
+      {"name": "mawnan-lesson.txt", "text": "Mawnan Music Lessons charges 22 pounds for a half hour lesson."},
+      {"name": "mawnan-teach.md", "text": "Mawnan Music Lessons teaches piano and guitar."},
+      {"name": "mawnan-home.txt", "text": "Mawnan Music Lessons comes to your home."}
+    ],
+    "old_notes": [],
+    "new_notes": ["mawnan-lesson.txt"],
+    "old_answer": "",
+    "right": "22 pounds"
+  }
+]

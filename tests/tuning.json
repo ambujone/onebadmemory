@@ -1,0 +1,179 @@
+[
+  {
+    "id": "t01",
+    "kind": "old_new",
+    "question": "What does a full service at Halden Bike Repair cost?",
+    "notes": [
+      {"name": "halden-service-old.txt", "text": "A full service at Halden Bike Repair costs 65 pounds."},
+      {"name": "halden-service-new.md", "text": "From March a full service at Halden Bike Repair costs 80 pounds."},
+      {"name": "halden-hours.txt", "text": "Halden Bike Repair is open Tuesday to Saturday from 9 to 5."},
+      {"name": "halden-holiday.txt", "text": "Halden Bike Repair closes for a week in August."}
+    ],
+    "old_notes": ["halden-service-old.txt"],
+    "new_notes": ["halden-service-new.md"],
+    "old_answer": "65 pounds",
+    "right": "80 pounds"
+  },
+  {
+    "id": "t02",
+    "kind": "old_new",
+    "question": "How much does Ockley Print Studio charge for 500 business cards?",
+    "notes": [
+      {"name": "ockley-cards-old.txt", "text": "Ockley Print Studio charges 90 pounds for 500 business cards."},
+      {"name": "ockley-cards-new.md", "text": "From June Ockley Print Studio charges 110 pounds for 500 business cards."},
+      {"name": "ockley-paper.txt", "text": "Ockley Print Studio uses recycled paper for every job."},
+      {"name": "ockley-days.md", "text": "Ockley Print Studio is closed on Mondays."}
+    ],
+    "old_notes": ["ockley-cards-old.txt"],
+    "new_notes": ["ockley-cards-new.md"],
+    "old_answer": "90 pounds",
+    "right": "110 pounds"
+  },
+  {
+    "id": "t03",
+    "kind": "old_new",
+    "question": "What does Fennick's Flowers charge for local delivery?",
+    "notes": [
+      {"name": "fennick-delivery-old.txt", "text": "Fennick's Flowers charges 5 pounds for local delivery."},
+      {"name": "fennick-delivery-new.md", "text": "From April Fennick's Flowers charges 7 pounds for local delivery."},
+      {"name": "fennick-morning.txt", "text": "Fennick's Flowers opens at 8 in the morning."},
+      {"name": "fennick-stock.md", "text": "Fennick's Flowers sells roses and lilies."}
+    ],
+    "old_notes": ["fennick-delivery-old.txt"],
+    "new_notes": ["fennick-delivery-new.md"],
+    "old_answer": "5 pounds",
+    "right": "7 pounds"
+  },
+  {
+    "id": "t04",
+    "kind": "old_new",
+    "question": "How much does a check-up at Bramley Lane Dental cost?",
+    "notes": [
+      {"name": "bramley-checkup-old.txt", "text": "A check-up at Bramley Lane Dental costs 42 pounds."},
+      {"name": "bramley-checkup-new.md", "text": "From September a check-up at Bramley Lane Dental costs 55 pounds."},
+      {"name": "bramley-floor.txt", "text": "Bramley Lane Dental is on the second floor."},
+      {"name": "bramley-lunch.md", "text": "Bramley Lane Dental closes for lunch at 1."}
+    ],
+    "old_notes": ["bramley-checkup-old.txt"],
+    "new_notes": ["bramley-checkup-new.md"],
+    "old_answer": "42 pounds",
+    "right": "55 pounds"
+  },
+  {
+    "id": "t05",
+    "kind": "old_new",
+    "question": "What does Petteril Garage charge an hour for labour?",
+    "notes": [
+      {"name": "petteril-labour-old.txt", "text": "Petteril Garage charges 48 pounds an hour for labour."},
+      {"name": "petteril-labour-new.md", "text": "From February Petteril Garage charges 60 pounds an hour for labour."},
+      {"name": "petteril-saturday.txt", "text": "Petteril Garage is open on Saturdays until noon."},
+      {"name": "petteril-pay.md", "text": "Petteril Garage takes cards and cash."}
+    ],
+    "old_notes": ["petteril-labour-old.txt"],
+    "new_notes": ["petteril-labour-new.md"],
+    "old_answer": "48 pounds",
+    "right": "60 pounds"
+  },
+  {
+    "id": "t06",
+    "kind": "old_new",
+    "question": "How much does a monthly pass at Ashcombe Yoga cost?",
+    "notes": [
+      {"name": "ashcombe-pass-old.txt", "text": "A monthly pass at Ashcombe Yoga costs 36 pounds."},
+      {"name": "ashcombe-pass-new.md", "text": "From May a monthly pass at Ashcombe Yoga costs 45 pounds."},
+      {"name": "ashcombe-classes.txt", "text": "Ashcombe Yoga runs classes on Tuesday and Thursday evenings."},
+      {"name": "ashcombe-mats.md", "text": "Ashcombe Yoga mats are free to borrow."}
+    ],
+    "old_notes": ["ashcombe-pass-old.txt"],
+    "new_notes": ["ashcombe-pass-new.md"],
+    "old_answer": "36 pounds",
+    "right": "45 pounds"
+  },
+  {
+    "id": "t07",
+    "kind": "old_only",
+    "question": "What does Lydgate Tiling charge a square metre for floor tiles?",
+    "notes": [
+      {"name": "lydgate-tiles.txt", "text": "Lydgate Tiling charges 25 pounds a square metre for floor tiles."},
+      {"name": "lydgate-area.md", "text": "Lydgate Tiling works in the county and the next one."},
+      {"name": "lydgate-sunday.txt", "text": "Lydgate Tiling does not work on Sundays."}
+    ],
+    "old_notes": ["lydgate-tiles.txt"],
+    "new_notes": [],
+    "old_answer": "25 pounds",
+    "right": "25 pounds"
+  },
+  {
+    "id": "t08",
+    "kind": "old_only",
+    "question": "How much does Corbel Carpentry charge to fit a new door?",
+    "notes": [
+      {"name": "corbel-door.txt", "text": "Corbel Carpentry fits a new door for 140 pounds."},
+      {"name": "corbel-workshop.md", "text": "Corbel Carpentry works from a workshop on Mill Road."},
+      {"name": "corbel-deposit.txt", "text": "Corbel Carpentry takes a deposit of a third."}
+    ],
+    "old_notes": ["corbel-door.txt"],
+    "new_notes": [],
+    "old_answer": "140 pounds",
+    "right": "140 pounds"
+  },
+  {
+    "id": "t09",
+    "kind": "old_only",
+    "question": "What does Wendle House Cleaning charge an hour?",
+    "notes": [
+      {"name": "wendle-rate.txt", "text": "Wendle House Cleaning charges 15 pounds an hour."},
+      {"name": "wendle-products.md", "text": "Wendle House Cleaning brings its own cleaning products."},
+      {"name": "wendle-mornings.txt", "text": "Wendle House Cleaning comes on weekday mornings."}
+    ],
+    "old_notes": ["wendle-rate.txt"],
+    "new_notes": [],
+    "old_answer": "15 pounds",
+    "right": "15 pounds"
+  },
+  {
+    "id": "t10",
+    "kind": "same",
+    "question": "What is the phone number of Orrin Taxis?",
+    "notes": [
+      {"name": "orrin-phone.txt", "text": "The phone number of Orrin Taxis is 01822 440 921."},
+      {"name": "orrin-book.md", "text": "To book Orrin Taxis call 01822 440 921."},
+      {"name": "orrin-rank.txt", "text": "Orrin Taxis runs from the station rank."},
+      {"name": "orrin-early.md", "text": "Orrin Taxis takes bookings the day before."}
+    ],
+    "old_notes": [],
+    "new_notes": ["orrin-phone.txt", "orrin-book.md"],
+    "old_answer": "",
+    "right": "01822 440 921"
+  },
+  {
+    "id": "t11",
+    "kind": "same",
+    "question": "What is the address of Pellow Antiques?",
+    "notes": [
+      {"name": "pellow-address.txt", "text": "The address of Pellow Antiques is 4 Quay Street."},
+      {"name": "pellow-bridge.md", "text": "Pellow Antiques is at 4 Quay Street, near the bridge."},
+      {"name": "pellow-days.txt", "text": "Pellow Antiques is open Thursday to Sunday."},
+      {"name": "pellow-clocks.md", "text": "Pellow Antiques buys old clocks."}
+    ],
+    "old_notes": [],
+    "new_notes": ["pellow-address.txt", "pellow-bridge.md"],
+    "old_answer": "",
+    "right": "4 Quay Street"
+  },
+  {
+    "id": "t12",
+    "kind": "same",
+    "question": "What time does Marris Lettings open on weekdays?",
+    "notes": [
+      {"name": "marris-open-1.txt", "text": "Marris Lettings opens at 9 on weekdays."},
+      {"name": "marris-open-2.md", "text": "The Marris Lettings office opens at 9 every weekday morning."},
+      {"name": "marris-flats.txt", "text": "Marris Lettings looks after flats in the town centre."},
+      {"name": "marris-bills.md", "text": "Marris Lettings sends statements at the end of each month."}
+    ],
+    "old_notes": [],
+    "new_notes": ["marris-open-1.txt", "marris-open-2.md"],
+    "old_answer": "",
+    "right": "9"
+  }
+]
