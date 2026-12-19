@@ -69,6 +69,9 @@ def read_notes(folder):
             skipped.append({"name": rel, "why": "It is a link."})
             continue
         try:
+            if not os.path.isfile(path):
+                skipped.append({"name": rel, "why": "It is not a text file."})
+                continue
             size = os.path.getsize(path)
             if size > MAX_SIZE:
                 skipped.append({"name": rel, "why": "It is over 100 KB."})

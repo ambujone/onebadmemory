@@ -2,6 +2,7 @@ import errno
 import os
 import shutil
 import tempfile
+import threading
 import unittest
 from unittest import mock
 
@@ -90,6 +91,26 @@ class ReadNotesTest(unittest.TestCase):
         self.assertEqual(len(skipped), 1)
         self.assertEqual(skipped[0]["name"], "gone.txt")
         self.assertIn("No such file or directory", skipped[0]["why"])
+
+    def test_a_file_that_is_not_a_text_file_is_skipped_not_hung_on(self):
+        if not hasattr(os, "mkfifo"):
+            self.skipTest("this computer cannot make a fifo")
+        self.write("a.txt", "hello")
+        os.mkfifo(os.path.join(self.folder, "pipe.txt"))
+        done = []
+
+        def read():
+            found, skipped = notes.read_notes(self.folder)
+            done.append((found, skipped))
+
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        reader.join(5)
+        self.assertFalse(reader.is_alive(), "reading the notes did not end")
+        found, skipped = done[0]
+        self.assertEqual([n["id"] for n in found], ["a.txt"])
+        self.assertEqual([s["name"] for s in skipped], ["pipe.txt"])
+        self.assertEqual(skipped[0]["why"], "It is not a text file.")
 
     def test_read_pulled(self):
         self.write("pulled-out/old.txt", "x")
