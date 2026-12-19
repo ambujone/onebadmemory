@@ -189,6 +189,22 @@ function tick() {
   if (step()) kick();
 }
 
+function answerTextRect(answer, ox, oy) {
+  let rect = null;
+  if (typeof document.createRange === "function") {
+    const range = document.createRange();
+    range.selectNodeContents(answer);
+    const found = range.getBoundingClientRect();
+    if (found && (found.width || found.height)) rect = found;
+  }
+  if (!rect) rect = answer.getBoundingClientRect();
+  return {
+    left: rect.left + ox, right: rect.right + ox,
+    top: rect.top + oy, bottom: rect.bottom + oy,
+    width: rect.width, height: rect.height,
+  };
+}
+
 function threadPath(ctx, sx, sy, ex, ey, narrow, gx) {
   if (narrow) {
     const y1 = Math.min(ey, sy + 56);
@@ -224,6 +240,7 @@ function drawThreads() {
   if (!a.width && !a.height) return;
   const ox = window.scrollX || 0;
   const oy = window.scrollY || 0;
+  const text = answerTextRect(answer, ox, oy);
   const ay = a.bottom + oy;
   const narrow = (window.innerWidth || 0) < 900;
   const t = now();
@@ -246,7 +263,7 @@ function drawThreads() {
     }
     const sx = narrow
       ? a.left + ox + Math.min(a.width / 2, 28)
-      : a.left + ox + a.width * ((index + 1) / (total + 1));
+      : text.left + text.width * (0.25 + 0.5 * ((index + 1) / (total + 1)));
     const red = entry.marked;
     const strength = entry.testing ? THREAD_DIM : entry.shown;
     const rgb = red ? THREAD_RED : THREAD_ACCENT;
