@@ -94,7 +94,9 @@ class ModelTest(unittest.TestCase):
 
     def test_waits_while_the_model_loads(self):
         m = self.make(wait=False, STANDIN_LOAD_DELAY="0.8")
-        time.sleep(0.2)
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and m.status()["line"] != "loading model":
+            time.sleep(0.02)
         self.assertEqual(m.status()["state"], "starting")
         self.assertEqual(m.status()["line"], "loading model")
         reply = m.complete(model.prompt([{"text": "note"}], "question"))
