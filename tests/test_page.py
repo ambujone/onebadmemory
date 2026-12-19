@@ -77,8 +77,6 @@ vm.createContext(sandbox);
 vm.runInContext(source, sandbox);
 '''
 
-QUESTION = "What is my day rate at Quernby Bakery?"
-
 SHOW_RESULT = r'''
 await sandbox.__page.refresh();
 sandbox.__page.showResult(
