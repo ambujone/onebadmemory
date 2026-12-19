@@ -16,6 +16,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STANDIN = os.path.join(ROOT, "tests", "standin.py")
 
 
+def entry(token, logprob, top=None):
+    options = top if top is not None else [(token, logprob)]
+    return {"token": token, "logprob": logprob,
+            "top_logprobs": [{"token": t, "logprob": l} for t, l in options]}
+
+
 class ServerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -247,6 +253,125 @@ class ServerTest(unittest.TestCase):
         _, _, data = self.request("GET", "/")
         self.assertNotIn(b'data-demo="1"', data)
 
+    def why(self, ask_id):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=20)
+        body = json.dumps({"ask": ask_id}).encode()
+        conn.request("POST", "/api/why", body, {"Content-Type": "application/json"})
+        res = conn.getresponse()
+        lines = []
+        while True:
+            line = res.readline()
+            if not line:
+                break
+            if line.strip():
+                lines.append(json.loads(line))
+        conn.close()
+        return res.status, res.getheader("Content-Type"), lines
+
+    def test_why_streams_each_test_and_the_verdict(self):
+        self.write("rate-old.txt", "My day rate at Quernby Bakery is 320 euros.")
+        self.write("rate-new.md", "From January my day rate at Quernby Bakery is 380 euros.")
+        self.ctl(replies=[
+            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.1)]},
+            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.2)]},
+            {"answer": "380 euros", "logprobs": [
+                entry("380 euros", -0.1, [("320 euros", -20.1), ("380 euros", -0.1)])]},
+        ])
+        reply = self.ask("What is my day rate at Quernby Bakery?")
+        self.assertEqual(reply["answer"], "320 euros")
+        status, ctype, lines = self.why(reply["ask"])
+        self.assertEqual(status, 200)
+        self.assertEqual(ctype, "application/json; charset=utf-8")
+        self.assertEqual(lines[0], {"without": ["rate-new.md"], "answer": "320 euros",
+                                    "drop": 0.1, "clear": False})
+        self.assertEqual(lines[1], {"without": ["rate-old.txt"], "answer": "380 euros",
+                                    "drop": 20.0, "clear": True})
+        self.assertEqual(len(lines), 3)
+        self.assertEqual(lines[2]["verdict"], "one")
+        self.assertEqual(lines[2]["notes"], ["rate-old.txt"])
+        self.assertIs(lines[2]["weak"], False)
+        self.assertIsInstance(lines[2]["seconds"], float)
+
+    def test_why_with_unknown_ask_is_refused(self):
+        for ask_id in (999, "1", None, True):
+            status, _, data = self.post("/api/why", json.dumps({"ask": ask_id}).encode())
+            self.assertEqual(status, 404, ask_id)
+            self.assertIn("error", json.loads(data))
+
+    def test_why_unknown_answer_runs_no_test(self):
+        self.write("rate.txt", "My day rate at Quernby Bakery is 320 euros.")
+        self.ctl(replies=[{"answer": "I do not know", "logprobs": [entry("I do not know", -0.1)]}])
+        reply = self.ask("What is my day rate at Quernby Bakery?")
+        status, _, lines = self.why(reply["ask"])
+        self.assertEqual(status, 200)
+        self.assertEqual(lines, [{"verdict": "unknown", "notes": [], "weak": False, "seconds": lines[0]["seconds"]}])
+        self.assertEqual(len(self.requests()), 1)
+
+    def test_why_without_probabilities_is_weak(self):
+        self.write("rate-old.txt", "My day rate at Quernby Bakery is 320 euros.")
+        self.write("rate-new.md", "From January my day rate at Quernby Bakery is 380 euros.")
+        self.ctl(replies=[
+            {"answer": "320 euros", "logprobs": None},
+            {"answer": "320 euros", "logprobs": None},
+            {"answer": "380 euros", "logprobs": None},
+        ])
+        reply = self.ask("What is my day rate at Quernby Bakery?")
+        _, _, lines = self.why(reply["ask"])
+        self.assertEqual(lines[0], {"without": ["rate-new.md"], "answer": "320 euros",
+                                    "drop": None, "clear": False})
+        self.assertEqual(lines[1], {"without": ["rate-old.txt"], "answer": "380 euros",
+                                    "drop": None, "clear": True})
+        self.assertEqual(lines[2]["verdict"], "one")
+        self.assertEqual(lines[2]["notes"], ["rate-old.txt"])
+        self.assertIs(lines[2]["weak"], True)
+
+    def test_why_together_when_two_notes_say_the_same(self):
+        text = "The phone number of the office is 555 0117."
+        self.write("a-office.txt", text)
+        self.write("b-contact.txt", text)
+        self.ctl(replies=[
+            {"answer": "555 0117", "logprobs": [entry("555 0117", -0.1)]},
+            {"answer": "555 0117", "logprobs": [entry("555 0117", -0.2)]},
+            {"answer": "555 0117", "logprobs": [entry("555 0117", -0.2)]},
+            {"answer": "I do not know", "logprobs": [
+                entry("I do not know", -0.1, [("555 0117", -15.1), ("I do not know", -0.1)])]},
+        ])
+        reply = self.ask("What is the phone number of the office?")
+        _, _, lines = self.why(reply["ask"])
+        self.assertEqual(lines[0]["without"], ["b-contact.txt"])
+        self.assertEqual(lines[1]["without"], ["a-office.txt"])
+        self.assertEqual(lines[2]["without"], ["a-office.txt", "b-contact.txt"])
+        self.assertEqual(lines[3]["verdict"], "together")
+        self.assertEqual(lines[3]["notes"], ["a-office.txt", "b-contact.txt"])
+
+    def test_why_not_notes_when_the_answer_does_not_need_the_notes(self):
+        self.write("a.txt", "nothing here")
+        self.ctl(replies=[
+            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.1)]},
+            {"answer": "I do not know", "logprobs": [
+                entry("I do not know", -0.1, [("320 euros", -3.1), ("I do not know", -0.1)])]},
+            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.2)]},
+        ])
+        reply = self.ask("nothing")
+        _, _, lines = self.why(reply["ask"])
+        self.assertEqual(lines[-1]["verdict"], "not_notes")
+        self.assertEqual(lines[-1]["notes"], [])
+
+    def test_why_test_that_fails_in_the_middle(self):
+        self.write("a.txt", "invoice")
+        self.write("b.txt", "invoice")
+        self.write("c.txt", "invoice")
+        self.ctl(replies=[
+            {"answer": "paid", "logprobs": [entry("paid", -0.1)]},
+            {"answer": "paid", "logprobs": [entry("paid", -0.2)]},
+            {"answer": "", "crash": True},
+        ])
+        reply = self.ask("invoice")
+        _, _, lines = self.why(reply["ask"])
+        self.assertEqual(lines[0]["without"], ["c.txt"])
+        self.assertEqual(lines[1]["verdict"], "unfinished")
+        self.assertEqual(len(lines), 2)
+
     def test_demo_first_line_names_nell_ashby(self):
         _, _, data = self.request("GET", "/page.js")
         js = data.decode("utf-8")
@@ -330,7 +455,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(len(self.httpd.asks), 20)
         self.assertNotIn(1, self.httpd.asks)
         self.assertIn(21, self.httpd.asks)
-        self.assertEqual(self.httpd.asks[21]["answer"], "20")
+        self.assertEqual(self.httpd.asks[21]["first"]["answer"], "20")
 
     def test_demo_page_has_three_question_buttons(self):
         httpd = server.make_server(self.folder, self.model, port=0, demo=True)

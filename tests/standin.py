@@ -26,6 +26,27 @@ def control():
         return {}
 
 
+def save_control(ctl):
+    path = os.environ.get("STANDIN_CTL")
+    if path:
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(ctl, f)
+
+
+def make_logprobs(answer):
+    content = []
+    for i, token in enumerate(answer.split()):
+        piece = token if i == 0 else " " + token
+        logprob = -0.1 * (i + 1)
+        content.append({
+            "token": piece,
+            "logprob": logprob,
+            "top_logprobs": [{"token": piece, "logprob": logprob},
+                             {"token": " other", "logprob": -2.0}],
+        })
+    return content
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -40,19 +61,22 @@ class Handler(BaseHTTPRequestHandler):
         delay = float(ctl.get("delay", os.environ.get("STANDIN_DELAY", "0")))
         if delay:
             time.sleep(delay)
-        answer = ctl.get("answer", os.environ.get("STANDIN_ANSWER", "I do not know"))
-        content = []
-        for i, token in enumerate(answer.split()):
-            piece = token if i == 0 else " " + token
-            logprob = -0.1 * (i + 1)
-            content.append({
-                "token": piece,
-                "logprob": logprob,
-                "top_logprobs": [{"token": piece, "logprob": logprob},
-                                 {"token": " other", "logprob": -2.0}],
-            })
-        reply = {"choices": [{"message": {"role": "assistant", "content": answer},
-                              "logprobs": {"content": content}}]}
+        spec = None
+        if ctl.get("replies"):
+            spec = ctl["replies"].pop(0)
+            save_control(ctl)
+        if spec is not None and spec.get("crash"):
+            os._exit(1)
+        if spec is not None:
+            answer = spec["answer"]
+            content = spec["logprobs"] if "logprobs" in spec else make_logprobs(answer)
+        else:
+            answer = ctl.get("answer", os.environ.get("STANDIN_ANSWER", "I do not know"))
+            content = make_logprobs(answer)
+        reply = {"choices": [{
+            "message": {"role": "assistant", "content": answer},
+            "logprobs": {"content": content} if content is not None else None,
+        }]}
         data = json.dumps(reply).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "application/json")

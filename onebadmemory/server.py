@@ -11,11 +11,13 @@ from urllib.parse import urlsplit
 
 from . import model as model_mod
 from . import notes as notes_mod
+from . import why as why_mod
 
 MAX_BODY = 64 * 1024
 NOTE_CHARS = 1200
 KEEP_ASKS = 20
 NO_NOTE = "No note is about this."
+NO_NOTES = [{"text": "(no notes)"}]
 PAGE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "page")
 
 DEMO_QUESTIONS = [
@@ -76,6 +78,7 @@ def ask(server, question):
         if not picked:
             return {"ask": 0, "answer": NO_NOTE, "notes": [], "seconds": seconds()}
         cards = []
+        original = {}
         for note in picked:
             text = note["text"].strip()
             cards.append({
@@ -84,6 +87,7 @@ def ask(server, question):
                 "text": text[:NOTE_CHARS],
                 "cut": len(text) > NOTE_CHARS,
             })
+            original[note["id"]] = note["text"]
         try:
             reply = server.model.complete(model_mod.prompt(cards, question))
         except model_mod.ModelError as e:
@@ -93,8 +97,8 @@ def ask(server, question):
         server.asks[number] = {
             "question": question,
             "notes": cards,
-            "answer": reply["answer"],
-            "logprobs": reply["logprobs"],
+            "original": original,
+            "first": {"answer": reply["answer"], "logprobs": reply["logprobs"]},
         }
         while len(server.asks) > KEEP_ASKS:
             server.asks.popitem(last=False)
@@ -174,7 +178,47 @@ class Handler(BaseHTTPRequestHandler):
             if not isinstance(question, str) or not question.strip():
                 return self._json(400, {"error": "Ask a question."})
             return self._json(200, ask(self.server, question.strip()))
+        if path == "/api/why":
+            number = body.get("ask")
+            record = None
+            if isinstance(number, int) and not isinstance(number, bool):
+                record = self.server.asks.get(number)
+            if record is None:
+                return self._json(404, {"error": "Ask again."})
+            return self._why(record)
         return self._send(404, "Not found")
+
+    def _why(self, record):
+        started = time.monotonic()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Security-Policy", "default-src 'self'")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+        def send(event):
+            try:
+                self.wfile.write((json.dumps(event) + "\n").encode("utf-8"))
+                self.wfile.flush()
+                return True
+            except OSError:
+                return False
+
+        def ask_cards(cards):
+            try:
+                return self.server.model.complete(
+                    model_mod.prompt(cards or NO_NOTES, record["question"]))
+            except model_mod.ModelError:
+                raise why_mod.Failed()
+
+        with self.server.ask_lock:
+            final = why_mod.run(record["notes"], record["question"], record["first"],
+                                ask_cards, send)
+            if final is None:
+                return
+            final["seconds"] = round(time.monotonic() - started, 2)
+            send(final)
 
 
 class Server(ThreadingHTTPServer):
