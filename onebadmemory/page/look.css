@@ -241,6 +241,24 @@ button:focus-visible {
   font-size: 0.95rem;
 }
 
+#actions {
+  margin: 0 0 1.5rem;
+  min-height: 48px;
+}
+
+.verdict {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.weak {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
 #cards {
   list-style: none;
   margin: 0;
@@ -276,6 +294,74 @@ button:focus-visible {
   margin: 0.75rem 0 0;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+.card-label {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.card.culprit {
+  background: var(--red);
+  color: #ffffff;
+  padding: 1.6rem;
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+.card.culprit .card-name {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.05rem;
+}
+
+.card.culprit .card-text {
+  font-size: 1.25rem;
+}
+
+.card.culprit .card-cut,
+.card.culprit .without-label {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.card.culprit .without {
+  border-top-color: rgba(255, 255, 255, 0.3);
+}
+
+.card.culprit button:focus-visible {
+  outline-color: rgba(255, 255, 255, 0.85);
+}
+
+.card.faded {
+  opacity: 0.6;
+}
+
+.card.leaving {
+  transform: translateY(-48px);
+  opacity: 0;
+}
+
+.without {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(31, 38, 51, 0.1);
+}
+
+.without-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.without-text {
+  margin: 0.15rem 0 0;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.culprit {
+    transition: none;
+  }
 }
 
 @media (min-width: 900px) {

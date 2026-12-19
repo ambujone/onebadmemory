@@ -202,11 +202,44 @@ class ServerTest(unittest.TestCase):
         _, _, page = self.request("GET", "/")
         self.assertIn(b'<link rel="icon" href="/favicon.svg" type="image/svg+xml">', page)
 
-    def test_red_is_defined_once_and_not_used_yet(self):
+    def test_red_is_defined_once_and_used_only_on_the_culprit_card(self):
         _, _, data = self.request("GET", "/look.css")
         css = data.decode("utf-8")
         self.assertEqual(css.count("b91c26"), 1)
-        self.assertNotIn("var(--red)", css)
+        self.assertEqual(css.count("var(--red)"), 1)
+        block = css[css.index(".card.culprit {"):css.index("}", css.index(".card.culprit {"))]
+        self.assertIn("background: var(--red)", block)
+
+    def test_page_has_the_why_button_and_the_weak_sentence(self):
+        _, _, data = self.request("GET", "/")
+        text = data.decode("utf-8")
+        self.assertIn('<button id="why" type="button" disabled>Why did it say that?</button>', text)
+        self.assertIn("This AI does not say how sure it is, so this can point to the wrong note.", text)
+
+    def test_page_script_has_the_verdict_words_and_test_text(self):
+        _, _, data = self.request("GET", "/page.js")
+        js = data.decode("utf-8")
+        for phrase in (
+            "The answer needs more than one note.",
+            "More than one note says this.",
+            "It says this even without your notes.",
+            "I could not find out which note it was.",
+            "It found no answer in these notes.",
+            "The test did not finish",
+            "This note made it say that. Is it out of date?",
+            "Asking without this note...",
+            "Without this note",
+        ):
+            self.assertIn(phrase, js)
+
+    def test_culprit_card_is_red_and_others_fade(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        culprit = css[css.index(".card.culprit {"):css.index("}", css.index(".card.culprit {"))]
+        self.assertIn("background: var(--red)", culprit)
+        self.assertIn("color: #ffffff", culprit)
+        faded = css[css.index(".card.faded {"):css.index("}", css.index(".card.faded {"))]
+        self.assertIn("opacity: 0.6", faded)
 
     def test_look_uses_one_font(self):
         _, _, data = self.request("GET", "/look.css")
