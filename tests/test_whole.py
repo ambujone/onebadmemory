@@ -349,7 +349,8 @@ class WholeTest(unittest.TestCase):
         folder = os.path.join(self.tmp, "notes")
         self.write(folder, "a.txt", "hello")
         for url in ("https://example.com/v1", "http://192.168.1.10:11434/v1",
-                    "http://example.com", "127.0.0.1:11434/v1"):
+                    "http://example.com", "127.0.0.1:11434/v1",
+                    "http://127.evil.com/v1"):
             env = dict(os.environ)
             env["HOME"] = self.home
             env["PATH"] = self.bindir
@@ -360,6 +361,20 @@ class WholeTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1, url)
             self.assertEqual(result.stdout, "", url)
             self.assertIn("Only addresses on this computer can be used with --api.", result.stderr)
+
+    def test_api_with_a_bad_port_ends_with_one_sentence(self):
+        folder = os.path.join(self.tmp, "notes")
+        self.write(folder, "a.txt", "hello")
+        env = dict(os.environ)
+        env["HOME"] = self.home
+        env["PATH"] = self.bindir
+        result = subprocess.run(
+            [sys.executable, "-m", "onebadmemory", folder, "--api", "http://localhost:abc/v1"],
+            cwd=ROOT, env=env, input="", capture_output=True, text=True, timeout=20,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, "The --api address is not valid.\n")
 
     def notes_folder(self):
         folder = os.path.join(self.tmp, "notes")

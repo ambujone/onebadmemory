@@ -1,5 +1,6 @@
 """Talking to frugl and the model."""
 
+import ipaddress
 import json
 import os
 import re
@@ -30,10 +31,19 @@ def find_frugl():
 
 
 def api_base(url):
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        parts.port
+    except ValueError:
+        raise ValueError("The --api address is not valid.")
     host = parts.hostname or ""
-    if parts.scheme not in ("http", "https") or not (
-            host in ("localhost", "::1") or host.startswith("127.")):
+    local = host == "localhost"
+    if not local:
+        try:
+            local = ipaddress.ip_address(host).is_loopback
+        except ValueError:
+            local = False
+    if parts.scheme not in ("http", "https") or not local:
         raise ValueError("Only addresses on this computer can be used with --api.")
     return url.rstrip("/")
 
