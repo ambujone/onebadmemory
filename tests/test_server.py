@@ -60,6 +60,22 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(set(state["model"]), {"name", "state", "line"})
         self.assertIn(state["model"]["state"], ("starting", "ready", "broken"))
 
+    def test_state_lists_unreadable_note_as_skipped(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can read any file")
+        path = os.path.join(self.folder, "secret.txt")
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("hidden")
+        os.chmod(path, 0)
+        self.addCleanup(os.chmod, path, 0o644)
+        status, _, data = self.request("GET", "/api/state")
+        self.assertEqual(status, 200)
+        state = json.loads(data)
+        names = [n["name"] for n in state["notes"]]
+        self.assertNotIn("secret.txt", names)
+        self.assertEqual([s["name"] for s in state["skipped"]], ["secret.txt"])
+        self.assertIn("Permission denied", state["skipped"][0]["why"])
+
     def test_localhost_host_is_allowed(self):
         status, _, _ = self.request("GET", "/api/state", host=f"localhost:{self.port}")
         self.assertEqual(status, 200)

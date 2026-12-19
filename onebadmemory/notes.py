@@ -27,15 +27,18 @@ def read_notes(folder):
         if os.path.islink(path):
             skipped.append({"name": rel, "why": "It is a link."})
             continue
-        size = os.path.getsize(path)
-        if size > MAX_SIZE:
-            skipped.append({"name": rel, "why": "It is over 100 KB."})
-            continue
         try:
+            size = os.path.getsize(path)
+            if size > MAX_SIZE:
+                skipped.append({"name": rel, "why": "It is over 100 KB."})
+                continue
             with open(path, "rb") as f:
                 text = f.read().decode("utf-8")
         except UnicodeDecodeError:
             skipped.append({"name": rel, "why": "It is not UTF-8 text."})
+            continue
+        except OSError as e:
+            skipped.append({"name": rel, "why": e.strerror or str(e)})
             continue
         found.append({"id": rel, "name": rel, "size": size, "text": text})
     found.sort(key=lambda n: n["name"])

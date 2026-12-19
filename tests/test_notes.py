@@ -2,6 +2,7 @@ import os
 import shutil
 import tempfile
 import unittest
+from unittest import mock
 
 from onebadmemory import notes
 
@@ -58,6 +59,36 @@ class ReadNotesTest(unittest.TestCase):
         found, skipped = notes.read_notes(self.folder)
         self.assertEqual(len(found), 1)
         self.assertEqual(skipped, [])
+
+    def test_note_without_read_permission_is_skipped_with_system_reason(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can read any file")
+        self.write("ok.txt", "hello")
+        path = self.write("secret.txt", "hidden")
+        os.chmod(path, 0)
+        self.addCleanup(os.chmod, path, 0o644)
+        found, skipped = notes.read_notes(self.folder)
+        self.assertEqual([n["id"] for n in found], ["ok.txt"])
+        self.assertEqual(len(skipped), 1)
+        self.assertEqual(skipped[0]["name"], "secret.txt")
+        self.assertIn("Permission denied", skipped[0]["why"])
+
+    def test_note_gone_between_listing_and_reading_is_skipped_with_system_reason(self):
+        self.write("ok.txt", "hello")
+        gone = self.write("gone.txt", "bye")
+        real_getsize = os.path.getsize
+
+        def getsize(path):
+            if path == gone:
+                raise FileNotFoundError(2, "No such file or directory", path)
+            return real_getsize(path)
+
+        with mock.patch("onebadmemory.notes.os.path.getsize", side_effect=getsize):
+            found, skipped = notes.read_notes(self.folder)
+        self.assertEqual([n["id"] for n in found], ["ok.txt"])
+        self.assertEqual(len(skipped), 1)
+        self.assertEqual(skipped[0]["name"], "gone.txt")
+        self.assertIn("No such file or directory", skipped[0]["why"])
 
     def test_read_pulled(self):
         self.write("pulled-out/old.txt", "x")
