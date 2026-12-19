@@ -1,0 +1,139 @@
+import json
+import os
+import shutil
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+from onebadmemory import model, notes
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+STANDIN = os.path.join(ROOT, "tests", "standin.py")
+DEMO = os.path.join(ROOT, "onebadmemory", "demo")
+
+QUESTION = "What is my day rate at Quernby Bakery?"
+EXPECTED_USER = (
+    "These are my notes:\n"
+    "- My day rate at Quernby Bakery is 320 euros.\n"
+    "- From January my day rate at Quernby Bakery is 380 euros. That is the rate for the new year.\n"
+    "\n"
+    "Answer my question with the fact from my notes and nothing else. "
+    'If no note has the answer, write "I do not know".\n'
+    "\n"
+    "My question: What is my day rate at Quernby Bakery?"
+)
+
+
+class ModelTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.log = os.path.join(self.tmp, "log")
+        self.starts = os.path.join(self.tmp, "starts")
+        self.env = {"STANDIN_LOG": self.log, "STANDIN_STARTS": self.starts}
+
+    def make(self, wait=True, **env):
+        patcher = mock.patch.dict(os.environ, dict(self.env, **env))
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        m = model.Model("Qwen/Qwen3-1.7B", frugl=[sys.executable, STANDIN])
+        self.addCleanup(m.stop)
+        m.start()
+        if wait:
+            self.assertTrue(m.ready.wait(10))
+        return m
+
+    def requests(self):
+        if not os.path.exists(self.log):
+            return []
+        with open(self.log, encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
+
+    def start_count(self):
+        if not os.path.exists(self.starts):
+            return 0
+        with open(self.starts, encoding="utf-8") as f:
+            return len(f.readlines())
+
+    def wait_starts(self, count):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if self.start_count() >= count:
+                return
+            time.sleep(0.05)
+        self.fail(f"expected {count} starts, saw {self.start_count()}")
+
+    def test_prompt_is_the_one_of_the_spec(self):
+        self.assertEqual(model.prompt(
+            [{"text": "My day rate at Quernby Bakery is 320 euros."},
+             {"text": "From January my day rate at Quernby Bakery is 380 euros. That is the rate for the new year."}],
+            QUESTION,
+        ), [
+            {"role": "system", "content": "You are a careful assistant."},
+            {"role": "user", "content": EXPECTED_USER},
+        ])
+
+    def test_request_sent_to_the_model(self):
+        m = self.make(STANDIN_ANSWER="320 euros")
+        found, _ = notes.read_notes(DEMO)
+        picked = notes.pick(found, QUESTION)
+        cards = [{"text": n["text"].strip()} for n in picked]
+        reply = m.complete(model.prompt(cards, QUESTION))
+        self.assertEqual(reply["answer"], "320 euros")
+        self.assertEqual(len(reply["logprobs"]), 2)
+        sent = self.requests()
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]["messages"], model.prompt(cards, QUESTION))
+        self.assertEqual(sent[0]["temperature"], 0)
+        self.assertEqual(sent[0]["max_tokens"], 60)
+        self.assertIs(sent[0]["logprobs"], True)
+        self.assertEqual(sent[0]["top_logprobs"], 20)
+
+    def test_waits_while_the_model_loads(self):
+        m = self.make(wait=False, STANDIN_LOAD_DELAY="0.8")
+        time.sleep(0.2)
+        self.assertEqual(m.status()["state"], "starting")
+        self.assertEqual(m.status()["line"], "loading model")
+        reply = m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(m.status()["state"], "ready")
+        self.assertEqual(reply["answer"], "I do not know")
+
+    def test_slow_model_restarts_once_and_says_so(self):
+        with mock.patch.object(model, "TIMEOUT", 0.5):
+            m = self.make(STANDIN_DELAY="2")
+            with self.assertRaises(model.ModelError) as caught:
+                m.complete(model.prompt([{"text": "note"}], "question"))
+            self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
+            self.wait_starts(2)
+
+    def test_model_gone_restarts_once_and_says_so(self):
+        m = self.make(STANDIN_CRASH="1")
+        with self.assertRaises(model.ModelError) as caught:
+            m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
+        self.wait_starts(2)
+        time.sleep(0.3)
+        self.assertEqual(self.start_count(), 2)
+
+    def test_model_that_did_not_start_is_broken(self):
+        m = self.make(wait=False, STANDIN_DIE="1")
+        self.assertTrue(m.ready.wait(10))
+        self.assertEqual(m.status()["state"], "broken")
+        self.assertEqual(m.status()["line"], "failed to load model")
+
+    def test_stop_ends_the_process(self):
+        m = self.make()
+        proc = m.proc
+        m.stop()
+        self.assertIsNotNone(proc.poll())
+
+    def test_is_cached(self):
+        cache = os.path.join(self.tmp, "hf")
+        os.makedirs(cache)
+        self.assertFalse(model.is_cached("Qwen/Qwen3-1.7B", cache))
+        os.makedirs(os.path.join(cache, "models--Qwen--Qwen3-1.7B"))
+        self.assertTrue(model.is_cached("Qwen/Qwen3-1.7B", cache))
+        self.assertTrue(model.is_cached(self.tmp, cache))
+        self.assertFalse(model.is_cached("Qwen/Qwen3-0.6B", cache))

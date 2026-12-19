@@ -1,0 +1,155 @@
+"""Talking to frugl and the model."""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import urllib.request
+
+FRUGL = "frugl"
+DEFAULT_MODEL = "Qwen/Qwen3-1.7B"
+CACHE = os.path.join(os.path.expanduser("~"), ".cache", "frugl", "hf")
+TIMEOUT = 60
+DOWNLOAD_QUESTION = "The AI is a download of 4.1 GB. It is kept for the next time. Go on? [y/N] "
+NO_ANSWER = "The AI did not answer. Ask again."
+SERVING = re.compile(r"serving .* at (http://127\.0\.0\.1:\d+/v1)")
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+class ModelError(Exception):
+    pass
+
+
+def is_cached(name, cache=None):
+    if os.path.isdir(name):
+        return True
+    cache = CACHE if cache is None else cache
+    if not os.path.isdir(cache):
+        return False
+    base = name.rstrip("/").split("/")[-1]
+    try:
+        entries = os.listdir(cache)
+    except OSError:
+        return False
+    return any(entry == name or base in entry for entry in entries)
+
+
+def prompt(cards, question):
+    lines = "\n".join("- " + card["text"] for card in cards)
+    user = (
+        "These are my notes:\n" + lines
+        + "\n\nAnswer my question with the fact from my notes and nothing else."
+          ' If no note has the answer, write "I do not know".'
+        + "\n\nMy question: " + question
+    )
+    return [
+        {"role": "system", "content": "You are a careful assistant."},
+        {"role": "user", "content": user},
+    ]
+
+
+class Model:
+    def __init__(self, name, frugl=None):
+        self.name = name
+        self.frugl = frugl or shutil.which(FRUGL) or FRUGL
+        self.proc = None
+        self.reader = None
+        self.base = None
+        self.state = "starting"
+        self.line = ""
+        self.ready = threading.Event()
+
+    def status(self):
+        return {"name": self.name, "state": self.state, "line": self.line}
+
+    def start(self):
+        self.state, self.line, self.base = "starting", "", None
+        self.ready.clear()
+        cmd = self.frugl if isinstance(self.frugl, list) else [self.frugl]
+        cmd = list(cmd) + ["serve", self.name, "--weights", "q8", "--context", "4096",
+                           "--port", "0", "--stop-with-stdin"]
+        if sys.platform == "darwin":
+            cmd += ["--backend", "metal"]
+        try:
+            proc = subprocess.Popen(
+                cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True, bufsize=1,
+            )
+        except OSError:
+            self.state = "broken"
+            self.ready.set()
+            return
+        self.proc = proc
+        self.reader = threading.Thread(target=self._read, args=(proc,), daemon=True)
+        self.reader.start()
+
+    def _read(self, proc):
+        for raw in proc.stdout:
+            line = raw.strip()
+            if not line:
+                continue
+            if proc is not self.proc:
+                break
+            self.line = line
+            match = SERVING.search(line)
+            if match:
+                self.base = match.group(1)
+                self.state = "ready"
+                self.ready.set()
+        if proc is self.proc:
+            self.state = "broken"
+            self.ready.set()
+
+    def stop(self):
+        proc, self.proc = self.proc, None
+        if proc is None:
+            return
+        try:
+            proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            proc.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        reader, self.reader = self.reader, None
+        if reader:
+            reader.join(timeout=2)
+        proc.stdout.close()
+
+    def restart(self):
+        self.stop()
+        self.start()
+
+    def complete(self, messages):
+        deadline = time.monotonic() + TIMEOUT
+        self.ready.wait(max(0.0, deadline - time.monotonic()))
+        if self.state != "ready":
+            self.restart()
+            raise ModelError(NO_ANSWER)
+        body = json.dumps({
+            "messages": messages,
+            "temperature": 0,
+            "max_tokens": 60,
+            "logprobs": True,
+            "top_logprobs": 20,
+        }).encode("utf-8")
+        request = urllib.request.Request(
+            self.base + "/chat/completions", data=body,
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with OPENER.open(request, timeout=max(0.1, deadline - time.monotonic())) as res:
+                data = json.loads(res.read())
+            choice = data["choices"][0]
+            answer = choice["message"]["content"].strip()
+            logprobs = (choice.get("logprobs") or {}).get("content") or []
+        except (OSError, ValueError, KeyError, IndexError):
+            self.restart()
+            raise ModelError(NO_ANSWER)
+        return {"answer": answer, "logprobs": logprobs}
