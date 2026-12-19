@@ -121,13 +121,13 @@ class CliTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn(folder, err.getvalue())
 
-    def test_demo_copy_has_12_notes(self):
+    def test_demo_copy_has_15_notes(self):
         folder = cli.demo_copy()
         self.addCleanup(shutil.rmtree, folder, True)
         files = []
         for dirpath, _, filenames in os.walk(folder):
             files.extend(filenames)
-        self.assertEqual(len(files), 12)
+        self.assertEqual(len(files), 15)
 
     def test_no_to_the_download_ends_before_frugl_starts(self):
         make_frugl(self.bindir, marker=self.marker)
@@ -157,7 +157,7 @@ class CliTest(unittest.TestCase):
         conn.close()
         self.assertEqual(res.status, 200)
         self.assertEqual(reply["answer"], "I do not know")
-        self.assertEqual(len(reply["notes"]), 2)
+        self.assertEqual(len(reply["notes"]), 5)
 
     def test_cached_model_does_not_ask(self):
         make_frugl(self.bindir)

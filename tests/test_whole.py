@@ -204,7 +204,7 @@ class WholeTest(unittest.TestCase):
         p = self.start(["--demo", "--yes"])
         self.wait_ready(p)
         state = self.state(p)
-        self.assertEqual(len(state["notes"]), 12)
+        self.assertEqual(len(state["notes"]), 15)
         self.assertEqual(state["model"]["state"], "ready")
         folder = state["folder"]
         status, page = self.get(p, "/")
@@ -217,7 +217,8 @@ class WholeTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(reply["answer"], "320 euros")
         ids = [n["id"] for n in reply["notes"]]
-        self.assertEqual(sorted(ids), ["quernby-new-rate.md", "quernby-old-rate.txt"])
+        self.assertEqual(sorted(ids), ["quernby-boxes.txt", "quernby-contact.md", "quernby-new-rate.md",
+                                       "quernby-old-rate.txt", "quernby-van.txt"])
         replies = []
         for note_id in reversed(ids):
             if note_id == "quernby-old-rate.txt":
@@ -236,12 +237,14 @@ class WholeTest(unittest.TestCase):
         self.assertEqual(pulled, {"pulled": [{"id": "pulled-out/quernby-old-rate.txt",
                                               "name": "quernby-old-rate.txt"}]})
         state = self.state(p)
-        self.assertEqual(len(state["notes"]), 11)
+        self.assertEqual(len(state["notes"]), 14)
         self.assertEqual(len(state["pulled"]), 1)
         self.ctl(p, answer="380 euros")
         status, reply = self.post(p, "/api/ask", {"question": "What is my day rate at Quernby Bakery?"})
         self.assertEqual(reply["answer"], "380 euros")
-        self.assertEqual([n["id"] for n in reply["notes"]], ["quernby-new-rate.md"])
+        self.assertEqual(sorted(n["id"] for n in reply["notes"]),
+                         ["quernby-boxes.txt", "quernby-contact.md", "quernby-new-rate.md",
+                          "quernby-van.txt"])
         status, back = self.post(p, "/api/back", {"notes": ["pulled-out/quernby-old-rate.txt"]})
         self.assertEqual(status, 200)
         self.assertEqual(back, {"notes": [{"id": "quernby-old-rate.txt", "name": "quernby-old-rate.txt"}]})
@@ -287,7 +290,7 @@ class WholeTest(unittest.TestCase):
         self.ctl(p, answer="30 days after the invoice")
         status, again = self.post(p, "/api/ask", {"question": "When does Tolmie Shoes pay my invoice?"})
         self.assertEqual(again["answer"], "30 days after the invoice")
-        self.assertEqual(len(self.state(p)["notes"]), 12)
+        self.assertEqual(len(self.state(p)["notes"]), 15)
         self.assertEqual(self.state(p)["pulled"], [])
 
     def start_standin(self):

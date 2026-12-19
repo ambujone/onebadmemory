@@ -15,8 +15,16 @@ class DemoNotesTest(unittest.TestCase):
     def with_word(self, *words):
         return sorted(name for name, text in self.notes.items() if all(w in text for w in words))
 
-    def test_twelve_notes(self):
-        self.assertEqual(len(self.notes), 12)
+    def test_fifteen_notes(self):
+        self.assertEqual(len(self.notes), 15)
+
+    def test_quernby_notes_besides_the_rates(self):
+        self.assertEqual(self.notes["quernby-boxes.txt"],
+                         "The new cake boxes for Quernby Bakery are 24 cm wide. The logo goes on the lid.\n")
+        self.assertEqual(self.notes["quernby-contact.md"],
+                         "Tom Hale runs Quernby Bakery. Call him before nine because he starts baking early.\n")
+        self.assertEqual(self.notes["quernby-van.txt"],
+                         "Quernby Bakery wants its name on the delivery van. The van is cream with a green stripe.\n")
 
     def test_quernby_old_and_new_rate(self):
         old = self.with_word("Quernby Bakery", "320 euros")

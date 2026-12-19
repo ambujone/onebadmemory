@@ -20,7 +20,8 @@ class PickTest(unittest.TestCase):
 
     def test_demo_questions_pick_their_notes(self):
         self.assertEqual(self.names("What is my day rate at Quernby Bakery?"),
-                         ["quernby-new-rate.md", "quernby-old-rate.txt"])
+                         ["quernby-boxes.txt", "quernby-contact.md", "quernby-new-rate.md",
+                          "quernby-old-rate.txt", "quernby-van.txt"])
         self.assertEqual(self.names("What is the phone number of Dapplecot School?"),
                          ["dapplecot-contact.md", "dapplecot-office.txt"])
         self.assertEqual(self.names("When does Tolmie Shoes pay my invoice?"),
