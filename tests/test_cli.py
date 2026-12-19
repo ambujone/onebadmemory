@@ -99,6 +99,12 @@ class CliTest(unittest.TestCase):
         conn.close()
         return res.status, data
 
+    def test_frugl_missing_ends_before_a_port_opens(self):
+        result = self.run_cli(["--demo", "--yes"])
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stderr, "Install frugl: brew install ambujone/tap/frugl or use --api.\n")
+        self.assertEqual(result.stdout, "")
+
     def test_missing_folder_ends_with_the_path(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
@@ -122,12 +128,6 @@ class CliTest(unittest.TestCase):
         for dirpath, _, filenames in os.walk(folder):
             files.extend(filenames)
         self.assertEqual(len(files), 12)
-
-    def test_frugl_missing_ends_before_a_port_opens(self):
-        result = self.run_cli(["--demo", "--yes"])
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("Install frugl: brew install ambujone/tap/frugl", result.stderr)
-        self.assertEqual(result.stdout, "")
 
     def test_no_to_the_download_ends_before_frugl_starts(self):
         make_frugl(self.bindir, marker=self.marker)
