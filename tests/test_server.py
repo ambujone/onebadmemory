@@ -296,7 +296,7 @@ class ServerTest(unittest.TestCase):
         _, _, js_data = self.request("GET", "/page.js")
         js = js_data.decode("utf-8")
         branch = re.search(r'event\.verdict === "one" \|\| event\.verdict === "several"\) \{[^}]*', js).group(0)
-        self.assertIn('document.getElementById("actions").hidden = true;', branch)
+        self.assertIn('document.getElementById("actions").hidden = !several;', branch)
 
     def test_culprit_card_is_red_and_others_fade(self):
         _, _, data = self.request("GET", "/look.css")
