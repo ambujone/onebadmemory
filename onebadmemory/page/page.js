@@ -568,12 +568,19 @@ async function putBackOne(id) {
   refresh();
 }
 
+function markAsked(question) {
+  for (const button of document.querySelectorAll(".demo-question")) {
+    button.hidden = button.textContent === question;
+  }
+}
+
 async function askQuestion(question) {
   question = question.trim();
   if (!question || asking || testing) return;
   asking = true;
   updateButtons();
   hideError();
+  markAsked(question);
   showThinking(question);
   let res, data;
   try {

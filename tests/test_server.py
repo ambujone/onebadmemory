@@ -340,6 +340,12 @@ class ServerTest(unittest.TestCase):
         self.assertLess(html.index('id="result"'), html.index('id="ask-else"'))
         self.assertLess(html.index('id="ask-else"'), html.index('class="demo-question"'))
 
+    def test_just_asked_question_is_left_out_under_ask_something_else(self):
+        _, _, data = self.request("GET", "/page.js")
+        js = data.decode("utf-8")
+        self.assertIn("button.hidden = button.textContent === question", js)
+        self.assertIn("markAsked(question);", js)
+
     def test_page_without_demo_is_not_marked_demo(self):
         _, _, data = self.request("GET", "/")
         self.assertNotIn(b'data-demo="1"', data)
