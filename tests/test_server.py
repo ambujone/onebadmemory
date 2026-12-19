@@ -276,11 +276,15 @@ class ServerTest(unittest.TestCase):
         html = conn.getresponse().read().decode("utf-8")
         conn.close()
         for q in server.DEMO_QUESTIONS:
-            self.assertIn(f'<button type="button" class="demo-question">{q}</button>', html)
+            self.assertIn(f'<button type="button" class="demo-question" disabled>{q}</button>', html)
 
     def test_page_without_demo_has_no_question_buttons(self):
         _, _, data = self.request("GET", "/")
         self.assertNotIn(b"demo-question", data)
+
+    def test_buttons_are_disabled_in_the_html(self):
+        _, _, data = self.request("GET", "/")
+        self.assertIn(b'<button id="ask" type="submit" disabled>Ask</button>', data)
 
 
 class BrokenModelTest(unittest.TestCase):
