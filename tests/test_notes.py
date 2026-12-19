@@ -97,3 +97,120 @@ class ReadNotesTest(unittest.TestCase):
             {"id": "pulled-out/clients/y.md", "name": "clients/y.md"},
             {"id": "pulled-out/old.txt", "name": "old.txt"},
         ])
+
+
+class PullBackTest(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder, True)
+
+    def write(self, rel, data):
+        path = os.path.join(self.folder, rel)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        mode = "wb" if isinstance(data, bytes) else "w"
+        with open(path, mode) as f:
+            f.write(data)
+        return path
+
+    def read(self, rel):
+        with open(os.path.join(self.folder, rel), encoding="utf-8") as f:
+            return f.read()
+
+    def raw(self, rel):
+        with open(os.path.join(self.folder, rel), "rb") as f:
+            return f.read()
+
+    def test_pull_moves_the_file_and_back_returns_the_same_bytes(self):
+        data = "My day rate is 320 euros.\n".encode("utf-8")
+        self.write("rate.txt", data)
+        pulled = notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": data.decode("utf-8")})
+        self.assertEqual(pulled, [{"id": "pulled-out/rate.txt", "name": "rate.txt"}])
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "rate.txt")))
+        self.assertEqual(self.raw("pulled-out/rate.txt"), data)
+        found, _ = notes.read_notes(self.folder)
+        self.assertEqual(found, [])
+        self.assertEqual(notes.read_pulled(self.folder), [{"id": "pulled-out/rate.txt", "name": "rate.txt"}])
+        back = notes.put_back(self.folder, ["pulled-out/rate.txt"])
+        self.assertEqual(back, [{"id": "rate.txt", "name": "rate.txt"}])
+        self.assertEqual(self.raw("rate.txt"), data)
+        self.assertEqual(notes.read_pulled(self.folder), [])
+
+    def test_pull_keeps_the_folders_inside_pulled_out(self):
+        self.write("clients/rate.txt", "320")
+        pulled = notes.pull_out(self.folder, ["clients/rate.txt"], {"clients/rate.txt": "320"})
+        self.assertEqual(pulled, [{"id": "pulled-out/clients/rate.txt", "name": "clients/rate.txt"}])
+        notes.put_back(self.folder, ["pulled-out/clients/rate.txt"])
+        self.assertEqual(self.read("clients/rate.txt"), "320")
+
+    def test_taken_name_gets_a_number(self):
+        self.write("rate.txt", "new")
+        self.write("pulled-out/rate.txt", "old")
+        self.write("pulled-out/rate-2.txt", "older")
+        pulled = notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "new"})
+        self.assertEqual(pulled, [{"id": "pulled-out/rate-3.txt", "name": "rate-3.txt"}])
+        self.assertEqual(self.read("pulled-out/rate.txt"), "old")
+        self.assertEqual(self.read("pulled-out/rate-2.txt"), "older")
+        self.assertEqual(self.read("pulled-out/rate-3.txt"), "new")
+
+    def test_changed_note_is_not_moved(self):
+        self.write("rate.txt", "changed")
+        with self.assertRaises(notes.NotesError) as caught:
+            notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "old text"})
+        self.assertEqual(caught.exception.message, "This note changed. Ask again.")
+        self.assertEqual(self.read("rate.txt"), "changed")
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "pulled-out")))
+
+    def test_two_notes_of_which_one_changed_are_both_not_moved(self):
+        self.write("a.txt", "same")
+        self.write("b.txt", "changed")
+        with self.assertRaises(notes.NotesError):
+            notes.pull_out(self.folder, ["a.txt", "b.txt"], {"a.txt": "same", "b.txt": "old"})
+        self.assertEqual(self.read("a.txt"), "same")
+        self.assertEqual(self.read("b.txt"), "changed")
+        self.assertEqual(notes.read_pulled(self.folder), [])
+
+    def test_put_back_onto_a_new_file_is_refused(self):
+        self.write("rate.txt", "old")
+        notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "old"})
+        self.write("rate.txt", "new file")
+        with self.assertRaises(notes.NotesError) as caught:
+            notes.put_back(self.folder, ["pulled-out/rate.txt"])
+        self.assertIn("already", caught.exception.message)
+        self.assertEqual(self.read("rate.txt"), "new file")
+        self.assertEqual(self.read("pulled-out/rate.txt"), "old")
+
+    def test_put_back_several_moves_none_when_one_is_taken(self):
+        self.write("a.txt", "a")
+        self.write("b.txt", "b")
+        notes.pull_out(self.folder, ["a.txt", "b.txt"], {"a.txt": "a", "b.txt": "b"})
+        self.write("b.txt", "new")
+        with self.assertRaises(notes.NotesError):
+            notes.put_back(self.folder, ["pulled-out/a.txt", "pulled-out/b.txt"])
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "a.txt")))
+        self.assertEqual(self.read("pulled-out/a.txt"), "a")
+
+    def test_folder_without_write_permission_gives_the_system_reason(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can write anywhere")
+        self.write("rate.txt", "320")
+        os.chmod(self.folder, 0o555)
+        self.addCleanup(os.chmod, self.folder, 0o755)
+        with self.assertRaises(notes.NotesError) as caught:
+            notes.pull_out(self.folder, ["rate.txt"], {"rate.txt": "320"})
+        self.assertIn("Permission denied", caught.exception.message)
+        self.assertEqual(self.read("rate.txt"), "320")
+
+    def test_failed_second_move_puts_the_first_back(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can write anywhere")
+        self.write("a.txt", "a")
+        self.write("sub/b.txt", "b")
+        os.makedirs(os.path.join(self.folder, "pulled-out", "sub"))
+        os.chmod(os.path.join(self.folder, "pulled-out", "sub"), 0o555)
+        self.addCleanup(os.chmod, os.path.join(self.folder, "pulled-out", "sub"), 0o755)
+        with self.assertRaises(notes.NotesError) as caught:
+            notes.pull_out(self.folder, ["a.txt", "sub/b.txt"], {"a.txt": "a", "sub/b.txt": "b"})
+        self.assertIn("Permission denied", caught.exception.message)
+        self.assertEqual(self.read("a.txt"), "a")
+        self.assertEqual(self.read("sub/b.txt"), "b")
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "pulled-out", "a.txt")))

@@ -98,3 +98,74 @@ def read_pulled(folder):
         pulled.append({"id": f"{PULLED}/{rel}", "name": rel})
     pulled.sort(key=lambda n: n["name"])
     return pulled
+
+
+class NotesError(Exception):
+    def __init__(self, message, status=409):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+def _free_name(path):
+    if not os.path.exists(path):
+        return path
+    root, ext = os.path.splitext(path)
+    number = 2
+    while os.path.exists(f"{root}-{number}{ext}"):
+        number += 1
+    return f"{root}-{number}{ext}"
+
+
+def _move_all(moves):
+    moved = []
+    try:
+        for src, dst in moves:
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            os.rename(src, dst)
+            moved.append((src, dst))
+    except OSError as e:
+        for src, dst in reversed(moved):
+            try:
+                os.rename(dst, src)
+            except OSError:
+                pass
+        raise NotesError(e.strerror or str(e), 500)
+
+
+def pull_out(folder, ids, original):
+    root = os.path.join(folder, PULLED)
+    moves = []
+    for rel in ids:
+        src = os.path.join(folder, rel)
+        try:
+            with open(src, "rb") as f:
+                text = f.read().decode("utf-8")
+        except (OSError, UnicodeDecodeError):
+            raise NotesError("This note changed. Ask again.")
+        if text != original[rel]:
+            raise NotesError("This note changed. Ask again.")
+        moves.append((src, _free_name(os.path.join(root, rel))))
+    _move_all(moves)
+    pulled = []
+    for _, dst in moves:
+        rel = os.path.relpath(dst, root).replace(os.sep, "/")
+        pulled.append({"id": f"{PULLED}/{rel}", "name": rel})
+    return pulled
+
+
+def put_back(folder, ids):
+    root = os.path.join(folder, PULLED)
+    moves = []
+    for note_id in ids:
+        rel = note_id[len(PULLED) + 1:]
+        dst = os.path.join(folder, rel)
+        if os.path.exists(dst):
+            raise NotesError("A note with that name is already in the folder.")
+        moves.append((os.path.join(root, rel), dst))
+    _move_all(moves)
+    back = []
+    for _, dst in moves:
+        rel = os.path.relpath(dst, folder).replace(os.sep, "/")
+        back.append({"id": rel, "name": rel})
+    return back
