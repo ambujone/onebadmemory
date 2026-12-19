@@ -205,7 +205,22 @@ function answerTextRect(answer, ox, oy) {
   };
 }
 
-function threadPath(ctx, sx, sy, ex, ey, narrow, gx) {
+function contentRect(node, ox, oy) {
+  if (!node || node.hidden) return null;
+  let rect;
+  if (node.tagName !== "BUTTON" && typeof document.createRange === "function"
+      && node.children && node.children.length === 0) {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    rect = range.getBoundingClientRect();
+  } else {
+    rect = node.getBoundingClientRect();
+  }
+  if (!rect || (!rect.width && !rect.height)) return null;
+  return {left: rect.left + ox, right: rect.right + ox, top: rect.top + oy, bottom: rect.bottom + oy};
+}
+
+function threadPath(ctx, sx, sy, ex, ey, narrow, gx, bx) {
   if (narrow) {
     const y1 = Math.min(ey, sy + 56);
     ctx.moveTo(sx, sy);
@@ -213,9 +228,10 @@ function threadPath(ctx, sx, sy, ex, ey, narrow, gx) {
     if (ey > y1) ctx.lineTo(gx, ey);
     ctx.quadraticCurveTo(gx + 6, ey, ex, ey);
   } else {
-    const my = sy + (ey - sy) * 0.5;
     ctx.moveTo(sx, sy);
-    ctx.bezierCurveTo(sx, my, ex, my, ex, ey);
+    ctx.bezierCurveTo(sx, sy + 4, bx, sy + 4, bx, sy + 24);
+    ctx.lineTo(bx, ey - 30);
+    ctx.bezierCurveTo(bx, ey - 10, ex, ey - 26, ex, ey);
   }
 }
 
@@ -245,25 +261,65 @@ function drawThreads() {
   const narrow = (window.innerWidth || 0) < 900;
   const t = now();
   const ids = [...threads.notes.keys()];
-  const total = ids.length;
-  ids.forEach((id, index) => {
+  const items = [];
+  for (const id of ids) {
     const entry = threads.notes.get(id);
     const card = cardFor(id);
-    if (!entry || !card || typeof card.getBoundingClientRect !== "function") return;
+    if (!entry || !card || typeof card.getBoundingClientRect !== "function") continue;
     const r = card.getBoundingClientRect();
-    if (!r.width && !r.height) return;
-    let ex, ey, gx;
-    if (narrow) {
-      gx = r.left + ox - 15;
-      ex = r.left + ox;
-      ey = r.top + oy + r.height / 2;
-    } else {
-      ex = r.left + ox + r.width / 2;
-      ey = r.top + oy;
+    if (!r.width && !r.height) continue;
+    items.push({
+      id: id, entry: entry,
+      left: r.left + ox, right: r.right + ox,
+      top: r.top + oy, width: r.width, height: r.height,
+    });
+  }
+  let centralLeft = text.left;
+  let centralRight = text.right;
+  if (!narrow) {
+    for (const id of ["read-count", "why", "back", "pull-together", "verdict", "weak", "before", "back-hint"]) {
+      const r = contentRect(document.getElementById(id), ox, oy);
+      if (r) {
+        centralLeft = Math.min(centralLeft, r.left);
+        centralRight = Math.max(centralRight, r.right);
+      }
     }
-    const sx = narrow
-      ? a.left + ox + Math.min(a.width / 2, 28)
-      : text.left + text.width * (0.25 + 0.5 * ((index + 1) / (total + 1)));
+    centralLeft = Math.max(8, centralLeft - 24);
+    centralRight = Math.min(width - 8, centralRight + 24);
+  }
+  const center = (centralLeft + centralRight) / 2;
+  const sides = items.map((item, index) => {
+    if (narrow) return "left";
+    const ex = item.left + item.width / 2;
+    if (Math.abs(ex - center) < 1) return index % 2 ? "right" : "left";
+    return ex < center ? "left" : "right";
+  });
+  const leftItems = items.filter((item, index) => sides[index] === "left");
+  const rightItems = items.filter((item, index) => sides[index] === "right");
+  const fractionFor = (side, item) => {
+    const group = side === "left" ? leftItems : rightItems;
+    const j = group.indexOf(item);
+    const lo = side === "left" ? 0.22 : 0.56;
+    const hi = side === "left" ? 0.44 : 0.78;
+    return lo + (hi - lo) * ((j + 1) / (group.length + 1));
+  };
+  items.forEach((item, index) => {
+    const entry = item.entry;
+    const id = item.id;
+    let sx, sy, ex, ey, gx, bx;
+    if (narrow) {
+      gx = item.left - 15;
+      ex = item.left;
+      ey = item.top + item.height / 2;
+      sx = a.left + ox + Math.min(a.width / 2, 28);
+      sy = ay;
+    } else {
+      ex = item.left + item.width / 2;
+      ey = item.top;
+      bx = sides[index] === "left" ? centralLeft : centralRight;
+      sx = text.left + text.width * fractionFor(sides[index], item);
+      sy = text.bottom;
+    }
     const red = entry.marked;
     const strength = entry.testing ? THREAD_DIM : entry.shown;
     const rgb = red ? THREAD_RED : THREAD_ACCENT;
@@ -275,11 +331,11 @@ function drawThreads() {
       const p = Math.min(1, Math.max(0, (t - tear.start) / tear.duration));
       const k = tear.reverse ? 1 - p : p;
       const lx = sx + (ex - sx) * k;
-      const ly = ay + (ey - ay) * k * k;
+      const ly = sy + (ey - sy) * k * k;
       ctx.moveTo(lx, ly);
       ctx.quadraticCurveTo(lx, ly + (ey - ly) * 0.5, ex, ey);
     } else {
-      threadPath(ctx, sx, ay, ex, ey, narrow, gx);
+      threadPath(ctx, sx, sy, ex, ey, narrow, gx, bx);
     }
     ctx.strokeStyle = "rgba(" + rgb + ", " + alpha.toFixed(3) + ")";
     ctx.lineWidth = lineWidth;
