@@ -1,10 +1,50 @@
-"""Reading notes from a folder."""
+"""Reading and picking notes."""
 
+import math
 import os
+import re
 
 MAX_SIZE = 100 * 1024
 SUFFIXES = (".txt", ".md")
 PULLED = "pulled-out"
+PICK_LIMIT = 6
+STOP = set("""
+a about above after again against all also am an and any are as at be because been
+before being below between both but by can could did do does doing down during each
+every few for from further had has have having he her here hers herself him himself
+his how i if in into is it its itself just me more most my myself no nor not now of
+off on once only or other our ours ourselves out over own please same she should so
+some such tell than that the their theirs them themselves then there these they this
+those through to too under until up very was we were what when where which while who
+whom why will with would you your yours yourself yourselves
+""".split())
+
+
+def words(text):
+    return [w for w in re.findall(r"[^\W_]+", text.lower()) if w not in STOP]
+
+
+def pick(notes, question, limit=PICK_LIMIT):
+    terms = set(words(question))
+    if not terms or not notes:
+        return []
+    docs = [words(n["text"]) for n in notes]
+    count = len(docs)
+    avg = sum(len(d) for d in docs) / count
+    scored = []
+    for note, doc in zip(notes, docs):
+        score = 0.0
+        for term in terms:
+            if term not in doc:
+                continue
+            df = sum(1 for d in docs if term in d)
+            idf = math.log((count - df + 0.5) / (df + 0.5) + 1)
+            tf = doc.count(term)
+            score += idf * tf * 2.5 / (tf + 1.5 * (0.25 + 0.75 * len(doc) / avg))
+        if score > 0:
+            scored.append((score, note))
+    scored.sort(key=lambda item: (-item[0], item[1]["name"]))
+    return [note for _, note in scored[:limit]]
 
 
 def _walk(root):
