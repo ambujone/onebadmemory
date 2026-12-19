@@ -160,7 +160,7 @@ class CliTest(unittest.TestCase):
 
     def test_cached_model_does_not_ask(self):
         make_frugl(self.bindir)
-        os.makedirs(os.path.join(self.home, ".cache", "frugl", "hf", "models--Qwen--Qwen3-1.7B"))
+        os.makedirs(os.path.join(self.home, ".cache", "frugl", "hf", "Qwen", "Qwen3-1.7B"))
         proc, line = self.start_cli(["--demo"])
         self.assertTrue(line.startswith("http://127.0.0.1:"))
 
