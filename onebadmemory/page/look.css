@@ -1,9 +1,11 @@
 :root {
-  --ink: #1f2633;
-  --muted: #5c6675;
+  --bg: #07090D;
+  --card: #10151E;
+  --ink: #F2EDE4;
+  --muted: #9AA4B4;
+  --accent: #C9DAF7;
   --red: #b91c26;
-  --bg: #e9ecf1;
-  --card: #ffffff;
+  --line: rgba(201, 218, 247, 0.16);
 }
 
 * {
@@ -19,32 +21,45 @@ html {
 }
 
 body {
+  position: relative;
   margin: 0;
   min-height: 100vh;
-  background: linear-gradient(180deg, var(--bg) 0%, #ffffff 70%);
+  background: var(--bg);
   color: var(--ink);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 17px;
-  line-height: 1.5;
+  font-size: 1rem;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
+#threads {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
 main {
-  max-width: 46rem;
+  position: relative;
+  z-index: 1;
+  max-width: 64rem;
   margin: 0 auto;
-  padding: 1.75rem 1rem 3.5rem;
+  padding: 1.5rem 1rem 3.5rem;
 }
 
 h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 600;
   letter-spacing: -0.01em;
   margin: 0 0 0.5rem;
 }
 
 h2 {
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
   color: var(--ink);
   margin: 2.5rem 0 0.75rem;
 }
@@ -52,17 +67,17 @@ h2 {
 .section-note {
   margin: 0 0 0.75rem;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 #notes-box {
-  margin: 0 0 2rem;
+  margin: 0 0 1.75rem;
 }
 
 #notes-box summary {
   cursor: pointer;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   padding: 0.35rem 0;
   width: fit-content;
   max-width: 100%;
@@ -83,9 +98,9 @@ h2 {
 
 #notes li, #skipped li, #pulled li {
   background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0.75rem 1rem;
-  box-shadow: 0 1px 2px rgba(31, 38, 51, 0.05), 0 6px 18px rgba(31, 38, 51, 0.06);
   overflow-wrap: anywhere;
 }
 
@@ -127,25 +142,25 @@ h2 {
   font-size: 1.1rem;
   color: var(--ink);
   background: var(--card);
-  border: none;
+  border: 1px solid var(--line);
   border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(31, 38, 51, 0.06), 0 6px 20px rgba(31, 38, 51, 0.08);
   outline: none;
 }
 
 #question::placeholder {
-  color: #8a93a1;
+  color: #7C8798;
 }
 
 #question:focus-visible {
-  box-shadow: 0 0 0 3px rgba(31, 38, 51, 0.25), 0 6px 20px rgba(31, 38, 51, 0.08);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(201, 218, 247, 0.35);
 }
 
 button {
   font: inherit;
   cursor: pointer;
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--bg);
   border: none;
   border-radius: 14px;
   min-height: 48px;
@@ -160,12 +175,12 @@ button:disabled {
 }
 
 button:hover:not(:disabled) {
-  background: #2c3547;
+  background: #DCE7FB;
 }
 
 button:focus-visible {
-  outline: 3px solid rgba(31, 38, 51, 0.35);
-  outline-offset: 2px;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
 }
 
 #ask {
@@ -182,23 +197,24 @@ button:focus-visible {
 .demo-question {
   background: var(--card);
   color: var(--ink);
+  border: 1px solid var(--line);
   min-height: 60px;
   padding: 1rem 1.4rem;
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1.35;
   text-align: left;
   max-width: 100%;
-  box-shadow: 0 1px 2px rgba(31, 38, 51, 0.05), 0 8px 24px rgba(31, 38, 51, 0.08);
+  box-shadow: none;
 }
 
 .demo-question:hover:not(:disabled) {
-  background: #f4f6f9;
+  background: #151B26;
 }
 
 #ai-status {
   margin: 1.5rem 0 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 .model-line {
@@ -216,7 +232,6 @@ button:focus-visible {
 
 #result {
   margin-top: 1.5rem;
-  min-height: 24rem;
 }
 
 .asked {
@@ -242,14 +257,14 @@ button:focus-visible {
 .before {
   margin: 0 0 0.35rem;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: 0.9rem;
   text-decoration: line-through;
 }
 
 .back-hint {
   margin: 0.5rem 0 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 #pull-together {
@@ -257,9 +272,9 @@ button:focus-visible {
 }
 
 #read-count {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1.25rem;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 #actions {
@@ -268,7 +283,7 @@ button:focus-visible {
 
 .verdict {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -276,35 +291,41 @@ button:focus-visible {
 .weak {
   margin: 0 0 1.5rem;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
 }
 
 #cards {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 0 0 2rem;
   display: grid;
   gap: 1rem;
 }
 
 .card {
   background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 18px;
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 1px 2px rgba(31, 38, 51, 0.05), 0 10px 30px rgba(31, 38, 51, 0.07);
+  transition: transform 0.5s ease, opacity 0.5s ease;
+}
+
+.card.testing {
+  opacity: 0.4;
+  transition: opacity 0.2s ease;
 }
 
 .card-name {
   margin: 0 0 0.5rem;
   font-size: 1rem;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--accent);
   overflow-wrap: anywhere;
 }
 
 .card-text {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -318,20 +339,21 @@ button:focus-visible {
 
 .card-label {
   margin: 0 0 0.5rem;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
 .card.culprit {
   background: var(--red);
   color: #ffffff;
+  border-color: transparent;
   padding: 1.6rem;
   transition: transform 0.5s ease, opacity 0.5s ease;
 }
 
 .card.culprit .card-name {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 1.05rem;
+  color: #ffffff;
+  font-size: 1rem;
 }
 
 .card.culprit .card-text {
@@ -339,7 +361,7 @@ button:focus-visible {
 }
 
 .card.culprit .card-cut {
-  color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
 }
 
 .card.culprit .without {
@@ -347,8 +369,17 @@ button:focus-visible {
   border-top-color: rgba(255, 255, 255, 0.3);
 }
 
+.card.culprit button {
+  background: #ffffff;
+  color: var(--bg);
+}
+
+.card.culprit button:hover:not(:disabled) {
+  background: #F2EDE4;
+}
+
 .card.culprit button:focus-visible {
-  outline-color: rgba(255, 255, 255, 0.85);
+  outline-color: #ffffff;
 }
 
 .card.faded {
@@ -375,12 +406,23 @@ button:focus-visible {
 .without {
   margin: 1rem 0 0;
   padding-top: 0.75rem;
-  border-top: 1px solid rgba(31, 38, 51, 0.1);
+  border-top: 1px solid var(--line);
   font-size: 1.1rem;
   overflow-wrap: anywhere;
 }
 
+.thread-hint {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
   .card.culprit {
     transition: none;
   }
@@ -388,15 +430,11 @@ button:focus-visible {
 
 @media (min-width: 900px) {
   main {
-    padding: 3.5rem 1.5rem 5rem;
+    padding: 2.5rem 2rem 5rem;
   }
 
   h1 {
-    font-size: 2rem;
-  }
-
-  #result {
-    min-height: 28rem;
+    font-size: 1.25rem;
   }
 
   .answer {
@@ -405,6 +443,13 @@ button:focus-visible {
 
   .answer.message {
     font-size: 1.8rem;
+  }
+
+  #cards {
+    padding-left: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: 1.25rem;
+    align-items: start;
   }
 }
 
