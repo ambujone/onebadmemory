@@ -240,3 +240,33 @@ check("the one card asks if it is out of date",
       label.hidden === false && label.textContent === "This note made it say that. Is it out of date?",
       "the label says " + JSON.stringify(label.textContent));
 ''')
+
+    def test_the_page_keeps_asking_for_the_state_after_a_failed_load(self):
+        self.run_page(r'''
+await sandbox.__page.refresh();
+sandbox.__page.showModel({state: "starting", line: "loading model"});
+check("the starting status sets the 1-second wait",
+      timers.length === 1 && timers[0].ms === 1000,
+      "timers: " + JSON.stringify(timers.map(t => t.ms)));
+fetchImpl = () => Promise.reject(new Error("one failed load of the state"));
+await timers.pop().fn();
+check("the error is shown", byId("error").hidden === false, "the error line is hidden");
+const retry = timers.pop();
+check("the page asks for the state again after 2 seconds",
+      retry !== undefined && retry.ms === 2000,
+      "no new wait was set, timers: " + JSON.stringify(timers.map(t => t.ms)));
+if (retry) {
+  fetchImpl = (url) => url === "/api/state"
+      ? Promise.resolve({ok: true, json: async () => ({
+          folder: "/notes", notes: [], pulled: [], skipped: [],
+          model: {name: "Qwen/Qwen3-1.7B", state: "ready", line: ""}})})
+      : parked();
+  await retry.fn();
+  check("the error goes away when the state loads", byId("error").hidden === true,
+        "the error line still says " + JSON.stringify(byId("error").textContent));
+  check("the AI status goes away when the model is ready", byId("ai-status").hidden === true,
+        "the AI status is still on the page");
+  check("no wait is set when the model is ready", timers.length === 0,
+        "timers: " + JSON.stringify(timers.map(t => t.ms)));
+}
+''')

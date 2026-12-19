@@ -42,6 +42,7 @@ const VERDICT_TEXT = {
 let asking = false;
 let testing = false;
 let modelState = "starting";
+let stateError = false;
 let pollTimer = null;
 let current = null;
 let lastPulled = [];
@@ -133,8 +134,14 @@ async function refresh() {
     if (!res.ok) throw new Error(res.status);
     state = await res.json();
   } catch (e) {
+    stateError = true;
     showError("The notes did not load. Reload the page.");
+    pollTimer = setTimeout(refresh, 2000);
     return;
+  }
+  if (stateError) {
+    stateError = false;
+    hideError();
   }
   fillNotes(state);
   modelState = state.model.state;
