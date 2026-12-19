@@ -45,7 +45,7 @@ def drop(first, without):
         else:
             total += fa["logprob"] - (lowest(b[-1]) if b else lowest(fa))
             break
-    return round(total, 2)
+    return round(total, 2) + 0.0
 
 
 def is_unknown(answer):

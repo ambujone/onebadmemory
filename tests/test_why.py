@@ -51,6 +51,11 @@ class DropTest(unittest.TestCase):
         ]}
         self.assertEqual(why.drop(first, without), 1.4)
 
+    def test_tiny_negative_drop_is_zero_not_minus_zero(self):
+        first = reply("320 euros", -0.1)
+        without = reply("320 euros", -0.099)
+        self.assertEqual(str(why.drop(first, without)), "0.0")
+
     def test_first_different_token_not_among_the_20_uses_the_lowest_and_stops(self):
         first = {"answer": "30 days after the invoice.", "logprobs": [
             {"token": "30", "logprob": -0.1, "top_logprobs": [{"token": "30", "logprob": -0.1}]},
