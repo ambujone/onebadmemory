@@ -185,7 +185,7 @@ No training, no accounts, no cloud, no PDF or Word files, no editing of notes, n
 ## Earlier work and others
 
 - [frugl](https://github.com/ambujone/frugl) runs the model. It is by the same author and from before this project.
-- The glass head, if it goes in: from the frugl web page, by the same author, made earlier in the same week.
+- The page draws its threads of light in one canvas with plain HTML, CSS and JavaScript. No library and nothing from the network.
 - Testing a source by leaving it out is known: [ContextCite](https://github.com/MadryLab/context-cite), [AttriBoT](https://github.com/r-three/AttriBoT) and [larpie](https://pypi.org/project/larpie/). New here is the loop for a person with files: see the note, pull it out, ask again and put it back.
 - The README says in one sentence that this spec was written with another AI assistant and that the code was written through Fireworks Nexus.
 
