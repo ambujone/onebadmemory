@@ -29,7 +29,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NOTE_CHARS = 1200
 NO_NOTES = [{"text": "(no notes)"}]
-TUNING_NOTE = ""
+TUNING_NOTE = (
+    "The 12 tuning cases were run once on 2026-12-19. Every single source was at 12 or more "
+    "(15.37 to 34.85) and every other note was under 12 (the highest was 11.75), so LIMIT stayed 12."
+)
 KIND_TEXT = {
     "old_new": "old and new",
     "old_only": "old only",
