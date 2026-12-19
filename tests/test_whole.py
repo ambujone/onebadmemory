@@ -360,3 +360,49 @@ class WholeTest(unittest.TestCase):
             self.assertEqual(result.returncode, 1, url)
             self.assertEqual(result.stdout, "", url)
             self.assertIn("Only addresses on this computer can be used with --api.", result.stderr)
+
+    def notes_folder(self):
+        folder = os.path.join(self.tmp, "notes")
+        self.write(folder, "a.txt", "hello")
+        return folder
+
+    def test_ctrl_c_while_the_model_loads(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        p = self.start([folder, "--yes"], env_extra={"STANDIN_LOAD_DELAY": "3"})
+        child = self.child_pid(p)
+        self.assertIsNotNone(child)
+        status, data = self.get(p, "/api/state")
+        state = json.loads(data)
+        self.assertEqual(state["model"]["state"], "starting")
+        self.assertEqual(state["model"]["line"], "loading model")
+        _, pagejs = self.get(p, "/page.js")
+        self.assertIn(b"The AI is starting", pagejs)
+        p["proc"].send_signal(signal.SIGINT)
+        self.assertEqual(p["proc"].wait(timeout=10), 0)
+        self.assertTrue(self.wait_dead(child))
+
+    def test_ctrl_c_while_the_model_answers(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        p = self.start([folder, "--yes"])
+        self.wait_ready(p)
+        child = self.child_pid(p)
+        self.ctl(p, delay=5, answer="ok")
+
+        def ask():
+            try:
+                self.post(p, "/api/ask", {"question": "hello"})
+            except Exception:
+                pass
+
+        thread = threading.Thread(target=ask, daemon=True)
+        thread.start()
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not self.requests(p):
+            time.sleep(0.02)
+        self.assertTrue(self.requests(p), "the model was never asked")
+        p["proc"].send_signal(signal.SIGINT)
+        self.assertEqual(p["proc"].wait(timeout=10), 0)
+        self.assertTrue(self.wait_dead(child))
+        thread.join(timeout=5)

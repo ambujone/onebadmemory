@@ -67,6 +67,8 @@ class Handler(BaseHTTPRequestHandler):
             save_control(ctl)
         if spec is not None and spec.get("crash"):
             os._exit(1)
+        if spec is not None and spec.get("delay"):
+            time.sleep(spec["delay"])
         if spec is not None:
             answer = spec["answer"]
             content = spec["logprobs"] if "logprobs" in spec else make_logprobs(answer)
@@ -95,6 +97,15 @@ def main(argv):
         if arg == "--port" and i + 1 < len(argv):
             port = int(argv[i + 1])
     log(os.environ.get("STANDIN_STARTS"), "started")
+    pid = os.environ.get("STANDIN_PID")
+    if pid:
+        with open(pid, "w", encoding="utf-8") as f:
+            f.write(str(os.getpid()))
+    if "--stop-with-stdin" in argv:
+        def watch():
+            sys.stdin.read()
+            os._exit(0)
+        threading.Thread(target=watch, daemon=True).start()
     load = float(os.environ.get("STANDIN_LOAD_DELAY", "0"))
     if load:
         print("loading model", flush=True)
@@ -104,11 +115,6 @@ def main(argv):
         return 1
     server = HTTPServer(("127.0.0.1", port), Handler)
     print("serving %s at http://127.0.0.1:%d/v1" % (model, server.server_address[1]), flush=True)
-    if "--stop-with-stdin" in argv:
-        def watch():
-            sys.stdin.read()
-            os._exit(0)
-        threading.Thread(target=watch, daemon=True).start()
     server.serve_forever()
     return 0
 
