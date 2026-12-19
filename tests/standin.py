@@ -89,13 +89,17 @@ class Handler(BaseHTTPRequestHandler):
         if spec is not None and spec.get("delay"):
             time.sleep(spec["delay"])
         if spec is not None:
-            answer = spec["answer"]
+            answer = spec.get("answer", "")
             content = spec["logprobs"] if "logprobs" in spec else make_logprobs(answer)
+            message = {"role": "assistant"}
+            if not spec.get("no_content"):
+                message["content"] = spec["content"] if "content" in spec else answer
         else:
             answer = ctl.get("answer", os.environ.get("STANDIN_ANSWER", "I do not know"))
             content = make_logprobs(answer)
+            message = {"role": "assistant", "content": answer}
         reply = {"choices": [{
-            "message": {"role": "assistant", "content": answer},
+            "message": message,
             "logprobs": {"content": content} if content is not None else None,
         }]}
         data = json.dumps(reply).encode("utf-8")

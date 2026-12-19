@@ -216,6 +216,26 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
         self.assertFalse(os.path.exists(other["log"]))
 
+    def test_reply_without_content_is_no_answer_with_api(self):
+        api = self.api_server(replies=[{"content": None, "logprobs": None},
+                                       {"no_content": True, "logprobs": None}])
+        m = model.Model("any", api=api["url"])
+        for _ in range(2):
+            with self.assertRaises(model.ModelError) as caught:
+                m.complete(model.prompt([{"text": "note"}], "question"))
+            self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
+
+    def test_reply_without_content_is_no_answer_with_frugl(self):
+        ctl = os.path.join(self.tmp, "ctl.json")
+        with open(ctl, "w", encoding="utf-8") as f:
+            json.dump({"replies": [{"content": None, "logprobs": None},
+                                   {"no_content": True, "logprobs": None}]}, f)
+        m = self.make(STANDIN_CTL=ctl)
+        for _ in range(2):
+            with self.assertRaises(model.ModelError) as caught:
+                m.complete(model.prompt([{"text": "note"}], "question"))
+            self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
+
     def test_api_base_allows_only_this_computer(self):
         self.assertEqual(model.api_base("http://127.0.0.1:11434/v1/"),
                          "http://127.0.0.1:11434/v1")

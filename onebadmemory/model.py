@@ -174,7 +174,11 @@ class Model:
         with OPENER.open(request, timeout=timeout) as res:
             data = json.loads(res.read())
         choice = data["choices"][0]
-        answer = choice["message"]["content"].strip()
+        message = choice.get("message") or {}
+        content = message.get("content")
+        if not isinstance(content, str):
+            raise ValueError("no content")
+        answer = content.strip()
         logprobs = (choice.get("logprobs") or {}).get("content") or []
         return {"answer": answer, "logprobs": logprobs}
 
