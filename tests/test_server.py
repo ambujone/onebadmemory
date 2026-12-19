@@ -405,6 +405,95 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(lines[1]["verdict"], "unfinished")
         self.assertEqual(len(lines), 2)
 
+    def post_json(self, path, body):
+        status, _, data = self.post(path, json.dumps(body).encode())
+        return status, json.loads(data)
+
+    def test_pull_moves_the_note_and_back_puts_it_back(self):
+        self.write("rate-old.txt", "My day rate at Quernby Bakery is 320 euros.")
+        reply = self.ask("What is my day rate at Quernby Bakery?")
+        status, data = self.post_json("/api/pull", {"ask": reply["ask"], "notes": ["rate-old.txt"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(data, {"pulled": [{"id": "pulled-out/rate-old.txt", "name": "rate-old.txt"}]})
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "rate-old.txt")))
+        _, _, state_data = self.request("GET", "/api/state")
+        state = json.loads(state_data)
+        self.assertEqual([n["name"] for n in state["notes"]], ["<img src=x onerror=alert(1)>.txt", "a.txt", "sub/b.md"])
+        self.assertEqual(state["pulled"], [{"id": "pulled-out/rate-old.txt", "name": "rate-old.txt"}])
+        status, data = self.post_json("/api/back", {"notes": ["pulled-out/rate-old.txt"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(data, {"notes": [{"id": "rate-old.txt", "name": "rate-old.txt"}]})
+        with open(os.path.join(self.folder, "rate-old.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "My day rate at Quernby Bakery is 320 euros.")
+        _, _, state_data = self.request("GET", "/api/state")
+        self.assertEqual(json.loads(state_data)["pulled"], [])
+
+    def test_pull_refuses_unknown_ids_and_paths(self):
+        self.write("rate-old.txt", "My day rate at Quernby Bakery is 320 euros.")
+        reply = self.ask("What is my day rate at Quernby Bakery?")
+        for ids in (["nope.txt"], ["../x"], ["pulled-out/rate-old.txt"], [], "rate-old.txt", [1]):
+            status, data = self.post_json("/api/pull", {"ask": reply["ask"], "notes": ids})
+            self.assertEqual(status, 400, ids)
+            self.assertIn("error", data)
+        status, data = self.post_json("/api/pull", {"ask": 999, "notes": ["rate-old.txt"]})
+        self.assertEqual(status, 404)
+        self.assertTrue(os.path.exists(os.path.join(self.folder, "rate-old.txt")))
+
+    def test_pull_refuses_a_changed_note(self):
+        self.write("rate-old.txt", "My day rate at Quernby Bakery is 320 euros.")
+        reply = self.ask("What is my day rate at Quernby Bakery?")
+        self.write("rate-old.txt", "My day rate at Quernby Bakery is 999 euros.")
+        status, data = self.post_json("/api/pull", {"ask": reply["ask"], "notes": ["rate-old.txt"]})
+        self.assertEqual(status, 409)
+        self.assertEqual(data["error"], "This note changed. Ask again.")
+        self.assertTrue(os.path.exists(os.path.join(self.folder, "rate-old.txt")))
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "pulled-out")))
+
+    def test_pull_two_notes_of_which_one_changed_moves_none(self):
+        self.write("a.txt", "bakery old")
+        self.write("b.txt", "bakery new")
+        reply = self.ask("bakery")
+        self.assertEqual(len(reply["notes"]), 2)
+        self.write("b.txt", "bakery newer")
+        status, data = self.post_json("/api/pull", {"ask": reply["ask"], "notes": ["a.txt", "b.txt"]})
+        self.assertEqual(status, 409)
+        self.assertEqual(data["error"], "This note changed. Ask again.")
+        self.assertTrue(os.path.exists(os.path.join(self.folder, "a.txt")))
+        self.assertTrue(os.path.exists(os.path.join(self.folder, "b.txt")))
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "pulled-out")))
+
+    def test_back_refuses_unknown_ids_and_paths(self):
+        for ids in (["../x"], ["a.txt"], ["pulled-out/nope.txt"], [], "pulled-out/a.txt"):
+            status, data = self.post_json("/api/back", {"notes": ids})
+            self.assertEqual(status, 400, ids)
+            self.assertIn("error", data)
+
+    def test_back_onto_a_new_file_is_refused(self):
+        self.write("rate.txt", "rate old")
+        reply = self.ask("rate")
+        self.assertEqual(self.post_json("/api/pull", {"ask": reply["ask"], "notes": ["rate.txt"]})[0], 200)
+        self.write("rate.txt", "rate new")
+        status, data = self.post_json("/api/back", {"notes": ["pulled-out/rate.txt"]})
+        self.assertEqual(status, 409)
+        self.assertIn("already", data["error"])
+        with open(os.path.join(self.folder, "rate.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "rate new")
+        with open(os.path.join(self.folder, "pulled-out", "rate.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "rate old")
+
+    def test_pull_without_write_permission_gives_the_system_reason(self):
+        if os.geteuid() == 0:
+            self.skipTest("root can write anywhere")
+        self.write("rate.txt", "rate old")
+        reply = self.ask("rate")
+        os.chmod(self.folder, 0o555)
+        self.addCleanup(os.chmod, self.folder, 0o755)
+        status, data = self.post_json("/api/pull", {"ask": reply["ask"], "notes": ["rate.txt"]})
+        self.assertEqual(status, 500)
+        self.assertIn("Permission denied", data["error"])
+        os.chmod(self.folder, 0o755)
+        self.assertTrue(os.path.exists(os.path.join(self.folder, "rate.txt")))
+
     def test_demo_first_line_names_nell_ashby(self):
         _, _, data = self.request("GET", "/page.js")
         js = data.decode("utf-8")

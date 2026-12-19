@@ -186,7 +186,45 @@ class Handler(BaseHTTPRequestHandler):
             if record is None:
                 return self._json(404, {"error": "Ask again."})
             return self._why(record)
+        if path == "/api/pull":
+            return self._pull(body)
+        if path == "/api/back":
+            return self._back(body)
         return self._send(404, "Not found")
+
+    def _pull(self, body):
+        number = body.get("ask")
+        ids = body.get("notes")
+        record = None
+        if isinstance(number, int) and not isinstance(number, bool):
+            record = self.server.asks.get(number)
+        if record is None:
+            return self._json(404, {"error": "Ask again."})
+        if (not isinstance(ids, list) or not ids or len(set(ids)) != len(ids)
+                or not all(isinstance(i, str) for i in ids)):
+            return self._json(400, {"error": "Bad request."})
+        known = {card["id"] for card in record["notes"]}
+        if any(note_id not in known for note_id in ids):
+            return self._json(400, {"error": "That note is not one of the notes it read."})
+        try:
+            pulled = notes_mod.pull_out(self.server.folder, ids, record["original"])
+        except notes_mod.NotesError as e:
+            return self._json(e.status, {"error": e.message})
+        return self._json(200, {"pulled": pulled})
+
+    def _back(self, body):
+        ids = body.get("notes")
+        if (not isinstance(ids, list) or not ids or len(set(ids)) != len(ids)
+                or not all(isinstance(i, str) for i in ids)):
+            return self._json(400, {"error": "Bad request."})
+        listed = {p["id"] for p in notes_mod.read_pulled(self.server.folder)}
+        if any(note_id not in listed for note_id in ids):
+            return self._json(400, {"error": "That note is not in the pulled out notes."})
+        try:
+            back = notes_mod.put_back(self.server.folder, ids)
+        except notes_mod.NotesError as e:
+            return self._json(e.status, {"error": e.message})
+        return self._json(200, {"notes": back})
 
     def _why(self, record):
         started = time.monotonic()
