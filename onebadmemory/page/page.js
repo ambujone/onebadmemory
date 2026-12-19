@@ -388,8 +388,8 @@ async function runWhy() {
     verdict = null;
   }
   testing = false;
-  showVerdict(verdict || {verdict: "unfinished", notes: [], weak: false});
   updateButtons();
+  showVerdict(verdict || {verdict: "unfinished", notes: [], weak: false});
 }
 
 function showReasking(text, clearCards) {
