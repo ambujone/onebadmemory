@@ -882,6 +882,7 @@ function markAsked(question) {
 async function askQuestion(question) {
   question = question.trim();
   if (!question || asking || testing) return;
+  const my = ++flow;
   asking = true;
   updateButtons();
   hideError();
@@ -897,12 +898,14 @@ async function askQuestion(question) {
     data = await res.json();
   } catch (e) {
     asking = false;
+    if (flow !== my) return;
     updateButtons();
     hideResult();
     showError("The question did not go through. Ask again.");
     return;
   }
   asking = false;
+  if (flow !== my) return;
   if (!res.ok) {
     updateButtons();
     hideResult();
