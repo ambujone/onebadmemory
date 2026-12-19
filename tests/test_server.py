@@ -319,6 +319,17 @@ class ServerTest(unittest.TestCase):
         self.assertNotIn("uppercase", block)
         self.assertNotIn("text-transform", block)
 
+    def test_headings_are_not_in_capitals_and_pulled_out_has_the_note(self):
+        _, _, data = self.request("GET", "/look.css")
+        css = data.decode("utf-8")
+        self.assertNotIn("uppercase", css)
+        self.assertNotIn("text-transform", css)
+        _, _, html = self.request("GET", "/")
+        text = html.decode("utf-8")
+        self.assertIn("<h2>Ask something else</h2>", text)
+        self.assertIn("<h2>Pulled out notes</h2>", text)
+        self.assertIn("They are in the folder pulled-out. Nothing was deleted.", text)
+
     def test_demo_questions_are_white_cards(self):
         _, _, data = self.request("GET", "/look.css")
         css = data.decode("utf-8")

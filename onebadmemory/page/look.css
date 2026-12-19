@@ -43,12 +43,16 @@ h1 {
 }
 
 h2 {
-  font-size: 0.9rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
+  color: var(--ink);
   margin: 2.5rem 0 0.75rem;
+}
+
+.section-note {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.95rem;
 }
 
 #notes-box {
