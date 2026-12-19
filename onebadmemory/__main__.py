@@ -62,7 +62,12 @@ def main(argv=None):
 
     m = model.Model(args.model, api=api)
     m.start()
-    httpd = server.make_server(folder, m, demo=args.demo)
+    try:
+        httpd = server.make_server(folder, m, demo=args.demo)
+    except OSError:
+        m.stop()
+        print("No free port between 8500 and 8599 on this computer.", file=sys.stderr)
+        return 1
     print(f"http://127.0.0.1:{httpd.server_address[1]}/", flush=True)
     try:
         httpd.serve_forever()

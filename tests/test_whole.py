@@ -406,3 +406,182 @@ class WholeTest(unittest.TestCase):
         self.assertEqual(p["proc"].wait(timeout=10), 0)
         self.assertTrue(self.wait_dead(child))
         thread.join(timeout=5)
+
+    def test_two_tabs_pull_the_same_note_at_once(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        self.write(folder, "rate.txt", "My day rate is 320 euros.")
+        p = self.start([folder, "--yes"])
+        self.wait_ready(p)
+        self.ctl(p, answer="320 euros")
+        status, reply = self.post(p, "/api/ask", {"question": "day rate"})
+        self.assertEqual(status, 200)
+        barrier = threading.Barrier(2)
+        results = []
+
+        def pull():
+            barrier.wait()
+            results.append(self.post(p, "/api/pull",
+                                     {"ask": reply["ask"], "notes": ["rate.txt"]}))
+
+        threads = [threading.Thread(target=pull) for _ in range(2)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        codes = sorted(code for code, _ in results)
+        self.assertEqual(codes[0], 200)
+        self.assertIn(codes[1], (409, 500))
+        self.assertFalse(os.path.exists(os.path.join(folder, "rate.txt")))
+        self.assertEqual(self.state(p)["pulled"],
+                         [{"id": "pulled-out/rate.txt", "name": "rate.txt"}])
+        self.assertEqual(self.read_bytes(os.path.join(folder, "pulled-out", "rate.txt")),
+                         b"My day rate is 320 euros.")
+
+    def test_a_note_edited_while_the_test_runs(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        self.write(folder, "old.txt", "My day rate at Quernby Bakery is 320 euros.")
+        self.write(folder, "new.md", "From January my day rate at Quernby Bakery is 380 euros.")
+        p = self.start([folder, "--yes"])
+        self.wait_ready(p)
+        self.ctl(p, answer="320 euros")
+        status, reply = self.post(p, "/api/ask", {"question": "What is my day rate at Quernby Bakery?"})
+        self.assertEqual(sorted(n["id"] for n in reply["notes"]), ["new.md", "old.txt"])
+        self.ctl(p, replies=[
+            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.2)], "delay": 0.6},
+            {"answer": "320 euros", "logprobs": [entry("320 euros", -0.2)]},
+            {"answer": "I do not know", "logprobs": [
+                entry("I do not know", -0.1, [("320", -3.1), ("I do not know", -0.1)])]},
+        ])
+        lines = []
+        why = threading.Thread(target=lambda: lines.extend(self.why(p, reply["ask"])[1]))
+        why.start()
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not self.requests(p)[1:]:
+            time.sleep(0.02)
+        self.assertTrue(self.requests(p)[1:], "the test never asked the model")
+        self.write(folder, "old.txt", "My day rate at Quernby Bakery is 999 euros.")
+        why.join(timeout=10)
+        self.assertEqual(lines[-1]["verdict"], "unclear")
+        status, data = self.post(p, "/api/pull", {"ask": reply["ask"], "notes": ["old.txt"]})
+        self.assertEqual(status, 409)
+        self.assertEqual(data["error"], "This note changed. Ask again.")
+        with open(os.path.join(folder, "old.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), "My day rate at Quernby Bakery is 999 euros.")
+        self.assertFalse(os.path.exists(os.path.join(folder, "pulled-out")))
+
+    def test_the_folder_goes_away_while_the_program_runs(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        p = self.start([folder, "--yes"])
+        self.wait_ready(p)
+        shutil.rmtree(folder)
+        state = self.state(p)
+        self.assertEqual(state["notes"], [])
+        self.assertEqual(state["pulled"], [])
+        self.assertEqual(state["skipped"], [])
+        status, reply = self.post(p, "/api/ask", {"question": "hello"})
+        self.assertEqual(status, 200)
+        self.assertEqual(reply["answer"], "No note is about this.")
+        self.assertEqual(reply["notes"], [])
+        self.assertIsNone(p["proc"].poll())
+
+    def test_note_names_with_spaces_quotes_umlauts_and_emoji(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        names = [
+            "my big client.txt",
+            'say "yes".txt',
+            "Zürich Früchte.md",
+            "🎂 party.txt",
+        ]
+        for i, name in enumerate(names):
+            self.write(folder, name, f"invoice number {i} for the client.")
+        p = self.start([folder, "--yes"])
+        self.wait_ready(p)
+        self.assertEqual(sorted(n["name"] for n in self.state(p)["notes"]),
+                         sorted(names + ["a.txt"]))
+        self.ctl(p, answer="invoice")
+        status, reply = self.post(p, "/api/ask", {"question": "invoice"})
+        self.assertEqual(status, 200)
+        self.assertEqual(sorted(n["name"] for n in reply["notes"]), sorted(names))
+        original = self.read_bytes(os.path.join(folder, "🎂 party.txt"))
+        status, pulled = self.post(p, "/api/pull",
+                                   {"ask": reply["ask"], "notes": ["🎂 party.txt"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(pulled["pulled"][0]["name"], "🎂 party.txt")
+        self.assertIn("🎂 party.txt", [x["name"] for x in self.state(p)["pulled"]])
+        status, back = self.post(p, "/api/back", {"notes": [pulled["pulled"][0]["id"]]})
+        self.assertEqual(status, 200)
+        self.assertEqual(self.read_bytes(os.path.join(folder, "🎂 party.txt")), original)
+        status, pulled = self.post(p, "/api/pull",
+                                   {"ask": reply["ask"], "notes": ['say "yes".txt']})
+        self.assertEqual(status, 200)
+        self.assertEqual(pulled["pulled"][0]["name"], 'say "yes".txt')
+
+    def test_a_note_of_zero_bytes(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        self.write(folder, "empty.txt", "")
+        p = self.start([folder, "--yes"])
+        self.wait_ready(p)
+        sizes = {n["name"]: n["size"] for n in self.state(p)["notes"]}
+        self.assertEqual(sizes["empty.txt"], 0)
+        self.ctl(p, answer="hello")
+        status, reply = self.post(p, "/api/ask", {"question": "hello"})
+        self.assertEqual(status, 200)
+        self.assertEqual([n["name"] for n in reply["notes"]], ["a.txt"])
+        self.assertEqual(reply["answer"], "hello")
+
+    def test_500_notes_in_the_folder(self):
+        self.make_frugl()
+        folder = os.path.join(self.tmp, "many")
+        for i in range(500):
+            self.write(folder, f"n{i:03}.txt", f"invoice number {i} for client {i}.")
+        p = self.start([folder, "--yes"])
+        self.wait_ready(p)
+        self.assertEqual(len(self.state(p)["notes"]), 500)
+        self.ctl(p, answer="invoice 42")
+        status, reply = self.post(p, "/api/ask", {"question": "invoice"})
+        self.assertEqual(status, 200)
+        self.assertEqual(len(reply["notes"]), 6)
+        self.assertEqual(reply["answer"], "invoice 42")
+
+    def test_the_port_is_taken_and_the_next_one_is_used(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        held = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            held.bind(("127.0.0.1", 8500))
+            held.listen(1)
+        except OSError:
+            held.close()
+            self.skipTest("port 8500 is taken by another program on this computer")
+        self.addCleanup(held.close)
+        p = self.start([folder, "--yes"])
+        self.assertNotEqual(p["port"], 8500)
+        self.assertTrue(8500 < p["port"] < 8600)
+        self.wait_ready(p)
+
+    def test_the_same_folder_in_two_programs(self):
+        self.make_frugl()
+        folder = self.notes_folder()
+        self.write(folder, "rate.txt", "My day rate is 320 euros.")
+        a = self.start([folder, "--yes"])
+        b = self.start([folder, "--yes"])
+        self.wait_ready(a)
+        self.wait_ready(b)
+        self.ctl(a, answer="320 euros")
+        status, reply = self.post(a, "/api/ask", {"question": "day rate"})
+        self.assertEqual(status, 200)
+        status, pulled = self.post(a, "/api/pull", {"ask": reply["ask"], "notes": ["rate.txt"]})
+        self.assertEqual(status, 200)
+        state_b = self.state(b)
+        self.assertEqual([n["name"] for n in state_b["notes"]], ["a.txt"])
+        self.assertEqual([x["name"] for x in state_b["pulled"]], ["rate.txt"])
+        status, reply_b = self.post(b, "/api/ask", {"question": "day rate"})
+        self.assertEqual(status, 200)
+        self.assertEqual(reply_b["answer"], "No note is about this.")
+        self.assertIsNone(a["proc"].poll())
+        self.assertIsNone(b["proc"].poll())

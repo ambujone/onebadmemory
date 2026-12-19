@@ -4,6 +4,7 @@ import io
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -163,6 +164,39 @@ class CliTest(unittest.TestCase):
         os.makedirs(os.path.join(self.home, ".cache", "frugl", "hf", "Qwen", "Qwen3-1.7B"))
         proc, line = self.start_cli(["--demo"])
         self.assertTrue(line.startswith("http://127.0.0.1:"))
+
+    def test_no_free_port_ends_with_one_sentence_and_stops_the_model(self):
+        from unittest import mock
+        from onebadmemory import server
+        make_frugl(self.bindir)
+        folder = os.path.join(self.tmp, "notes")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "a.txt"), "w", encoding="utf-8") as f:
+            f.write("hello")
+        pid_file = os.path.join(self.tmp, "pid")
+        err = io.StringIO()
+        env = {"HOME": self.home, "PATH": self.bindir, "STANDIN_PID": pid_file,
+               "STANDIN_CTL": os.path.join(self.tmp, "ctl.json")}
+        with open(env["STANDIN_CTL"], "w", encoding="utf-8") as f:
+            f.write("{}")
+        with mock.patch.dict(os.environ, env), \
+                mock.patch.object(server, "make_server", side_effect=OSError("No free port")), \
+                contextlib.redirect_stderr(err):
+            code = cli.main([folder, "--yes"])
+        self.assertEqual(code, 1)
+        self.assertEqual(err.getvalue(), "No free port between 8500 and 8599 on this computer.\n")
+        with open(pid_file, encoding="utf-8") as f:
+            child = int(f.read().strip())
+        deadline = time.monotonic() + 5
+        alive = True
+        while time.monotonic() < deadline and alive:
+            try:
+                os.kill(child, 0)
+            except OSError:
+                alive = False
+            else:
+                time.sleep(0.05)
+        self.assertFalse(alive)
 
     def test_model_folder_does_not_ask(self):
         make_frugl(self.bindir)
