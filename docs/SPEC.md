@@ -154,7 +154,7 @@ The page never says "wrong note", "fixed" or "corrected". It says "Now it says".
 - It finds notes by words. A note that uses other words for the same thing is not found.
 - The first start downloads 4.1 GB and it needs about 2.3 GB of memory.
 - "Pull out" takes the note out of what the AI reads. Nothing is removed from inside a trained model.
-- Tested on one Mac [FILL in step 6: which one] and only with the default model. It should run on Linux with an NVIDIA GPU but nobody tried. Each case ran once. Nobody outside uses it yet.
+- Tested on one Mac with an Apple M4 and 16 GB of memory and only with the default model. It should run on Linux with an NVIDIA GPU but nobody tried. Each case ran once. Nobody outside uses it yet.
 
 ## Test of the method
 
