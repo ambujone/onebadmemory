@@ -2,7 +2,7 @@
 
 Measured on 2026-12-20 on a Mac with Apple M4 and 16 GB of memory, macOS 27.2. Model Qwen/Qwen3-1.7B through frugl 0.5.10.
 Each of the 16 cases ran once. Nothing was run a second time.
-These cases were written so that a plain word search for the answer has trouble. In the 24 cases of results.md a word search would find the note as well as this program.
+These cases were written so that a plain word search for the answer has trouble. In the 24 cases of results.md a word search did better than this program: 19 of 19 against 17 of 19.
 
 ## Counts
 

@@ -444,6 +444,8 @@ class HardMeasureTest(unittest.TestCase):
         self.assertIn("frugl 0.5.10", text)
         self.assertIn("Each of the 3 cases ran once. Nothing was run a second time.", text)
         self.assertIn("written so that a plain word search for the answer has trouble", text)
+        self.assertIn("In the 24 cases of results.md a word search did better than this program: "
+                      "19 of 19 against 17 of 19.", text)
         self.assertIn("| What | yes or no | same word twice | both |", text)
         self.assertIn("| Cases | 1 | 2 | 3 |", text)
         self.assertIn("| Counted | 1 | 1 | 2 |", text)

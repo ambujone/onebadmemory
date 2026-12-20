@@ -426,7 +426,9 @@ def render_hard(cases, results, info, date_text, model_name, limit, old_counts):
         f"macOS {info['macos']}. Model {model_name} through {info['frugl']}.",
         f"Each of the {both['cases']} cases ran once. Nothing was run a second time.",
         "These cases were written so that a plain word search for the answer has trouble. "
-        "In the 24 cases of results.md a word search would find the note as well as this program.",
+        f"In the {old_counts['total']} cases of results.md a word search did better than this program: "
+        f"{old_counts['one_holder']} of {old_counts['one_holder']} against "
+        f"{old_counts['program_right']} of {old_counts['one_holder']}.",
         "",
         "## Counts",
         "",
