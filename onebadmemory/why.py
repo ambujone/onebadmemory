@@ -60,6 +60,21 @@ def same_answer(a, b):
     return normal(a) == normal(b)
 
 
+def answer_changed(a, b):
+    """True when the two answers are different facts. An answer that only lost
+    or gained words at the end is the same fact, unless the next word starts
+    with a digit: that is another number."""
+    wa, wb = words(a), words(b)
+    if not wa or not wb:
+        return True
+    short, longer = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
+    if short != longer[:len(short)]:
+        return True
+    if len(short) == len(longer):
+        return False
+    return longer[len(short)][0].isdigit()
+
+
 def fact(answer, question):
     asked = set(words(question))
     return [word for word in words(answer) if word not in asked]
@@ -83,7 +98,7 @@ def _clear(first, reply, weak, limit, question):
     if not has_probs(reply):
         raise Failed()
     value = drop(first, reply)
-    return value, value >= limit
+    return value, value >= limit and answer_changed(first["answer"], reply["answer"])
 
 
 def run(cards, question, first, ask, send, limit=LIMIT):
