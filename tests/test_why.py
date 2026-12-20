@@ -205,12 +205,12 @@ class ResultsTest(unittest.TestCase):
                         rows.append((case, cells[0], cells[1], first, cells[3] == "yes"))
         return rows
 
-    def test_only_c10_bleatarn_plates_changes_between_clear_and_not_clear(self):
+    def test_no_clear_row_keeps_the_answer_unchanged(self):
         rows = self.read_rows()
         self.assertGreater(len(rows), 90)
         changed = [(case, name) for case, name, answer, first, was_clear in rows
                    if was_clear and not why.answer_changed(first, answer)]
-        self.assertEqual(changed, [("c10", "bleatarn-plates.md")])
+        self.assertEqual(changed, [])
 
 
 class FactTest(unittest.TestCase):
