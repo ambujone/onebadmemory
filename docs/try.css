@@ -19,6 +19,12 @@ h1 {
   color: var(--accent);
 }
 
+@media (min-width: 900px) {
+  .recording-note {
+    text-align: center;
+  }
+}
+
 /* The first question keeps the bright look of the Ask button until the first answer. */
 .demo-question.try-first {
   background: var(--accent);

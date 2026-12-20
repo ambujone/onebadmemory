@@ -56,6 +56,12 @@ h1 {
   color: var(--accent);
 }
 
+@media (min-width: 900px) {
+  .recording-note {
+    text-align: center;
+  }
+}
+
 /* The first question keeps the bright look of the Ask button until the first answer. */
 .demo-question.try-first {
   background: var(--accent);
@@ -279,7 +285,8 @@ def build(out_dir):
     html = html.replace(
         "<h1>Ask your notes</h1>",
         "<h1>One bad memory made this AI lie. Which note was it?</h1>\n"
-        '<p class="try-hint">Click the first question. Then click why.</p>')
+        '<p class="try-hint">It is March. Nell asks her notes for her day rate and gets the'
+        ' old price. Click the first question. Then click why.</p>')
     html = html.replace('class="demo-question"', 'class="demo-question try-first"', 1)
     html = html.replace('<section id="pulled-section" hidden>',
                         NOTE + "\n" + '<section id="pulled-section" hidden>')
