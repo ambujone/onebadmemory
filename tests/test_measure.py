@@ -664,6 +664,8 @@ class MeasureMainTest(unittest.TestCase):
         def fake_load(name):
             if name == "hard_cases.json":
                 return [HARD_YES]
+            if name == "long_cases.json":
+                return [LONG_OLD_NEW]
             return [OLD_NEW]
 
         info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2", "frugl": "frugl 0.5.10"}
@@ -697,6 +699,27 @@ class MeasureMainTest(unittest.TestCase):
         self.assertNotIn("11434", text)
         self.assertNotIn("/v1", text)
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "results-hard.md")))
+
+    def test_long_with_api_writes_results_long_api(self):
+        code, err, _ = self.run_main(
+            ["long", "--api", "http://127.0.0.1:11434/v1", "--model", "mymodel"],
+            models=["mymodel"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.calls, [("mymodel", "http://127.0.0.1:11434/v1")])
+        text = self.read("results-long-api.md")
+        self.assertTrue(text.startswith("# Results of the long cases"))
+        self.assertIn("Model mymodel through a server on this computer.", text)
+        self.assertNotIn("11434", text)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "results-long.md")))
+
+    def test_long_with_model_without_api_uses_frugl(self):
+        code, err, _ = self.run_main(["long", "--model", "other"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.calls, [("other", None)])
+        text = self.read("results-long.md")
+        self.assertTrue(text.startswith("# Results of the long cases"))
+        self.assertIn("Model other through frugl 0.5.10.", text)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "results-long-api.md")))
 
     def test_default_with_api_takes_the_model_from_the_server(self):
         code, err, _ = self.run_main(
@@ -912,3 +935,32 @@ class LongMeasureTest(unittest.TestCase):
         self.assertIn("The program found the source: yes.", text)
         self.assertIn("After the pull: 42 pounds. Right: yes.", text)
         self.assertIn("This case is not counted because no answer word was in the answer.", text)
+
+    def test_render_long_shows_only_events_like_the_other_tables(self):
+        info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2.0", "frugl": "frugl 0.5.10"}
+        result = hard_result(LONG_OLD_NEW, "34 pounds", marked=["old.txt"])
+        result["tests"] = [{"only": ["old.txt"], "answer": "34 pounds", "same": True}]
+        text = measure.render_long([LONG_OLD_NEW], [result], info, "2026-12-20",
+                                   "Qwen/Qwen3-1.7B", 12)
+        self.assertIn("| only old.txt | 34 pounds | none | yes |", text)
+
+    def test_ask_folder_gives_the_part_that_fits_the_question(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder, True)
+        text = ("Opening notes about the office. " * 80
+                + "Mellisham Bookkeeping charges 42 pounds an hour for payroll.")
+        with open(os.path.join(folder, "new.md"), "w", encoding="utf-8") as f:
+            f.write(text)
+        sent = []
+
+        def complete(messages):
+            sent.append(messages)
+            return {"answer": "42 pounds", "logprobs": []}
+
+        asked, _ = measure.ask_folder(complete, folder,
+                                      "What does Mellisham Bookkeeping charge an hour for payroll?")
+        card = asked["notes"][0]
+        self.assertIn("42 pounds an hour for payroll", card["text"])
+        self.assertIs(card["cut"], True)
+        self.assertIs(card["before"], True)
+        self.assertIn("42 pounds an hour for payroll", sent[0][1]["content"])

@@ -320,6 +320,20 @@ class ModelTest(unittest.TestCase):
                 m.complete(model.prompt([{"text": "note"}], "question"))
             self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
 
+    def test_choose_api_picks_the_model_and_lists_the_names(self):
+        with mock.patch.object(model, "list_models", return_value=["a", "b"]):
+            self.assertEqual(model.choose_api("http://127.0.0.1:11434/v1/", "a"),
+                             ("http://127.0.0.1:11434/v1", "a", None, 0))
+            api, name, message, code = model.choose_api("http://127.0.0.1:11434/v1", None)
+            self.assertIsNone(api)
+            self.assertIsNone(name)
+            self.assertEqual(code, 2)
+            self.assertEqual(message, model.CHOOSE_MODEL + "\na\nb")
+        api, name, message, code = model.choose_api("http://example.com/v1", "a")
+        self.assertIsNone(api)
+        self.assertEqual((name, message, code),
+                         (None, "Only addresses on this computer can be used with --api.", 1))
+
     def test_api_base_allows_only_this_computer(self):
         self.assertEqual(model.api_base("http://127.0.0.1:11434/v1/"),
                          "http://127.0.0.1:11434/v1")

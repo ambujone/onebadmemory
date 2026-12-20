@@ -172,7 +172,7 @@ All cases are made up, in the repo and committed **before** the first run of any
    - if not, and there is a gap, `LIMIT` becomes the middle of the gap
    - if there is no gap it stays 12 and `results.md` says so
    `LIMIT` is then committed. After that it does not change.
-2. **The 24 cases** in `tests/cases.json` run once: `python3 -m tests.measure` writes `results.md`. 10 with an old and a new note, 5 with only an old note, 5 where two notes say the same and 4 with nothing out of date. Other made-up clients than in the tuning cases. With `--api URL --model NAME` the cases run through a server on this computer and the results go to `results-api.md` or `results-hard-api.md` in place of `results.md` or `results-hard.md`. The first lines name the model as given and say "through a server on this computer" with the address path left out.
+2. **The 24 cases** in `tests/cases.json` run once: `python3 -m tests.measure` writes `results.md`. 10 with an old and a new note, 5 with only an old note, 5 where two notes say the same and 4 with nothing out of date. Other made-up clients than in the tuning cases. With `--api URL --model NAME` the cases run through a server on this computer and the results go to `results-api.md`, `results-hard-api.md` or `results-long-api.md` in place of `results.md`, `results-hard.md` or `results-long.md`. The first lines name the model as given and say "through a server on this computer" with the address path left out.
 
 Each case names the notes that hold each fact and the right answer. Counted over the 24:
 

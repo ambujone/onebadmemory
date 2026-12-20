@@ -39,7 +39,7 @@ from onebadmemory import why as why_mod
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-NOTE_CHARS = 1200
+NOTE_CHARS = notes_mod.NOTE_CHARS
 NO_NOTES = [{"text": "(no notes)"}]
 TUNING_NOTE = (
     "The 12 tuning cases were run once on 2026-12-19. Every single source was at 12 or more "
@@ -545,8 +545,8 @@ def analyse_long(case, result):
     counted = source is not None
     fact_words = why_mod.fact(result["answer"], case["question"])
     holders = [name for name in result["notes_read"] if why_mod.holds(texts[name], fact_words)]
-    old_word, old_source, _ = hard_source(case, case["old_answer"]) if case["old_answer"] else (None, None, "")
-    right_word, right_source, _ = hard_source(case, case["right"])
+    old_word = hard_source(case, case["old_answer"])[0] if case["old_answer"] else None
+    _, right_source, _ = hard_source(case, case["right"])
     prefix_holds = (
         right_source is not None
         and why_mod.holds(texts[right_source[0]][:NOTE_CHARS], why_mod.fact(case["right"], case["question"]))
@@ -617,7 +617,7 @@ def render_long(cases, results, info, date_text, model_name, limit):
         f"| The right answer after the pull | {of(summary['right_after'], summary['counted'])} |",
         f"| Seconds for an answer | {summary['seconds_answer']} |",
         f"| Seconds for a test | {summary['seconds_test']} |",
-        f"| The first 1200 characters of the note behind the right sentence would have held the fact "
+        f"| The first {NOTE_CHARS} characters of the note behind the right sentence would have held the fact "
         f"(no model) | {of(summary['prefix_holds'], summary['total'])} |",
         "",
     ]
