@@ -3,6 +3,7 @@
 
 import json
 import os
+import socketserver
 import sys
 import threading
 import time
@@ -45,6 +46,12 @@ def make_logprobs(answer):
                              {"token": " other", "logprob": -2.0}],
         })
     return content
+
+
+class StandinServer(HTTPServer):
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -166,7 +173,7 @@ def main(argv):
     if os.environ.get("STANDIN_DIE"):
         print("failed to load model", flush=True)
         return 1
-    server = HTTPServer(("127.0.0.1", port), Handler)
+    server = StandinServer(("127.0.0.1", port), Handler)
     print("serving %s at http://127.0.0.1:%d/v1" % (model, server.server_address[1]), flush=True)
     server.serve_forever()
     return 0

@@ -55,6 +55,13 @@ class ServerTest(unittest.TestCase):
         self.addCleanup(self.httpd.shutdown)
         threading.Thread(target=self.httpd.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
 
+    def test_start_does_not_look_up_the_computer_name(self):
+        with mock.patch("socket.getfqdn", side_effect=OSError("no name lookup")):
+            httpd = server.make_server(self.folder, self.model, port=0)
+        self.addCleanup(httpd.server_close)
+        self.assertGreater(httpd.server_address[1], 0)
+        self.assertEqual(httpd.server_port, httpd.server_address[1])
+
     def write(self, rel, text):
         path = os.path.join(self.folder, rel)
         os.makedirs(os.path.dirname(path), exist_ok=True)
