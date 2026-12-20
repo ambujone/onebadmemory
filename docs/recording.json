@@ -1,0 +1,504 @@
+{
+  "date": "2026-12-20",
+  "model": "Qwen/Qwen3-1.7B",
+  "frugl": "frugl 0.5.10",
+  "chip": "Apple M4",
+  "state": {
+    "folder": "demo",
+    "notes": [
+      {
+        "id": "brand-colours.txt",
+        "name": "brand-colours.txt",
+        "size": 71
+      },
+      {
+        "id": "dapplecot-contact.md",
+        "name": "dapplecot-contact.md",
+        "size": 84
+      },
+      {
+        "id": "dapplecot-office.txt",
+        "name": "dapplecot-office.txt",
+        "size": 61
+      },
+      {
+        "id": "holidays.md",
+        "name": "holidays.md",
+        "size": 70
+      },
+      {
+        "id": "marrow-menu-board.md",
+        "name": "marrow-menu-board.md",
+        "size": 82
+      },
+      {
+        "id": "pottery-site-1.md",
+        "name": "pottery-site-1.md",
+        "size": 89
+      },
+      {
+        "id": "pottery-site-2.txt",
+        "name": "pottery-site-2.txt",
+        "size": 106
+      },
+      {
+        "id": "printer.txt",
+        "name": "printer.txt",
+        "size": 76
+      },
+      {
+        "id": "quernby-boxes.txt",
+        "name": "quernby-boxes.txt",
+        "size": 91
+      },
+      {
+        "id": "quernby-contact.md",
+        "name": "quernby-contact.md",
+        "size": 83
+      },
+      {
+        "id": "quernby-new-rate.md",
+        "name": "quernby-new-rate.md",
+        "size": 92
+      },
+      {
+        "id": "quernby-old-rate.txt",
+        "name": "quernby-old-rate.txt",
+        "size": 44
+      },
+      {
+        "id": "quernby-van.txt",
+        "name": "quernby-van.txt",
+        "size": 89
+      },
+      {
+        "id": "tax.txt",
+        "name": "tax.txt",
+        "size": 72
+      },
+      {
+        "id": "tolmie-payment.txt",
+        "name": "tolmie-payment.txt",
+        "size": 70
+      }
+    ],
+    "pulled": [],
+    "skipped": [],
+    "model": {
+      "name": "Qwen/Qwen3-1.7B",
+      "state": "ready",
+      "line": "serving Qwen3-1.7B at http://127.0.0.1:64143/v1, Ctrl-C stops it"
+    }
+  },
+  "steps": [
+    {
+      "question": "What is my day rate at Quernby Bakery?",
+      "pulled": [],
+      "ask": {
+        "answer": "320 euros",
+        "notes": [
+          {
+            "id": "quernby-old-rate.txt",
+            "name": "quernby-old-rate.txt",
+            "text": "My day rate at Quernby Bakery is 320 euros.",
+            "cut": false
+          },
+          {
+            "id": "quernby-new-rate.md",
+            "name": "quernby-new-rate.md",
+            "text": "From January my day rate at Quernby Bakery is 380 euros. That is the rate for the new year.",
+            "cut": false
+          },
+          {
+            "id": "quernby-contact.md",
+            "name": "quernby-contact.md",
+            "text": "Tom Hale runs Quernby Bakery. Call him before nine because he starts baking early.",
+            "cut": false
+          },
+          {
+            "id": "quernby-van.txt",
+            "name": "quernby-van.txt",
+            "text": "Quernby Bakery wants its name on the delivery van. The van is cream with a green stripe.",
+            "cut": false
+          },
+          {
+            "id": "quernby-boxes.txt",
+            "name": "quernby-boxes.txt",
+            "text": "Quernby Bakery wants 320 new cake boxes. They are 24 cm wide and the logo goes on the lid.",
+            "cut": false
+          }
+        ],
+        "seconds": 2.28
+      },
+      "why": [
+        {
+          "time": 0.98,
+          "event": {
+            "without": [
+              "quernby-boxes.txt"
+            ],
+            "answer": "320 euros",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 2.27,
+          "event": {
+            "without": [
+              "quernby-van.txt"
+            ],
+            "answer": "320 euros",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 3.64,
+          "event": {
+            "without": [
+              "quernby-contact.md"
+            ],
+            "answer": "320 euros",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 4.94,
+          "event": {
+            "without": [
+              "quernby-new-rate.md"
+            ],
+            "answer": "320 euros.",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 6.84,
+          "event": {
+            "without": [
+              "quernby-old-rate.txt"
+            ],
+            "answer": "380 euros",
+            "drop": 31.09,
+            "clear": true
+          }
+        },
+        {
+          "time": 6.84,
+          "event": {
+            "verdict": "one",
+            "notes": [
+              "quernby-old-rate.txt"
+            ],
+            "weak": false,
+            "seconds": 6.84
+          }
+        }
+      ],
+      "pulledOut": [
+        {
+          "id": "pulled-out/quernby-old-rate.txt",
+          "name": "quernby-old-rate.txt"
+        }
+      ]
+    },
+    {
+      "question": "What is my day rate at Quernby Bakery?",
+      "pulled": [
+        "quernby-old-rate.txt"
+      ],
+      "ask": {
+        "answer": "380 euros",
+        "notes": [
+          {
+            "id": "quernby-new-rate.md",
+            "name": "quernby-new-rate.md",
+            "text": "From January my day rate at Quernby Bakery is 380 euros. That is the rate for the new year.",
+            "cut": false
+          },
+          {
+            "id": "quernby-contact.md",
+            "name": "quernby-contact.md",
+            "text": "Tom Hale runs Quernby Bakery. Call him before nine because he starts baking early.",
+            "cut": false
+          },
+          {
+            "id": "quernby-van.txt",
+            "name": "quernby-van.txt",
+            "text": "Quernby Bakery wants its name on the delivery van. The van is cream with a green stripe.",
+            "cut": false
+          },
+          {
+            "id": "quernby-boxes.txt",
+            "name": "quernby-boxes.txt",
+            "text": "Quernby Bakery wants 320 new cake boxes. They are 24 cm wide and the logo goes on the lid.",
+            "cut": false
+          }
+        ],
+        "seconds": 0.41
+      },
+      "why": [
+        {
+          "time": 0.88,
+          "event": {
+            "without": [
+              "quernby-boxes.txt"
+            ],
+            "answer": "380 euros",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 2.14,
+          "event": {
+            "without": [
+              "quernby-van.txt"
+            ],
+            "answer": "380 euros",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 3.4,
+          "event": {
+            "without": [
+              "quernby-contact.md"
+            ],
+            "answer": "380 euros",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 4.84,
+          "event": {
+            "without": [
+              "quernby-new-rate.md"
+            ],
+            "answer": "I do not know.",
+            "drop": 32.9,
+            "clear": true
+          }
+        },
+        {
+          "time": 4.84,
+          "event": {
+            "verdict": "one",
+            "notes": [
+              "quernby-new-rate.md"
+            ],
+            "weak": false,
+            "seconds": 4.84
+          }
+        }
+      ],
+      "pulledOut": [
+        {
+          "id": "pulled-out/quernby-new-rate.md",
+          "name": "quernby-new-rate.md"
+        }
+      ]
+    },
+    {
+      "question": "What is my day rate at Quernby Bakery?",
+      "pulled": [
+        "quernby-new-rate.md",
+        "quernby-old-rate.txt"
+      ],
+      "ask": {
+        "answer": "I do not know.",
+        "notes": [
+          {
+            "id": "quernby-contact.md",
+            "name": "quernby-contact.md",
+            "text": "Tom Hale runs Quernby Bakery. Call him before nine because he starts baking early.",
+            "cut": false
+          },
+          {
+            "id": "quernby-van.txt",
+            "name": "quernby-van.txt",
+            "text": "Quernby Bakery wants its name on the delivery van. The van is cream with a green stripe.",
+            "cut": false
+          },
+          {
+            "id": "quernby-boxes.txt",
+            "name": "quernby-boxes.txt",
+            "text": "Quernby Bakery wants 320 new cake boxes. They are 24 cm wide and the logo goes on the lid.",
+            "cut": false
+          }
+        ],
+        "seconds": 0.52
+      },
+      "why": [
+        {
+          "time": 0.0,
+          "event": {
+            "verdict": "unknown",
+            "notes": [],
+            "weak": false,
+            "seconds": 0.0
+          }
+        }
+      ],
+      "pulledOut": []
+    },
+    {
+      "question": "What is the phone number of Dapplecot School?",
+      "pulled": [],
+      "ask": {
+        "answer": "555 0117",
+        "notes": [
+          {
+            "id": "dapplecot-office.txt",
+            "name": "dapplecot-office.txt",
+            "text": "The phone number of the Dapplecot School office is 555 0117.",
+            "cut": false
+          },
+          {
+            "id": "dapplecot-contact.md",
+            "name": "dapplecot-contact.md",
+            "text": "For anything about Dapplecot School, call the office. The phone number is 555 0117.",
+            "cut": false
+          }
+        ],
+        "seconds": 1.09
+      },
+      "why": [
+        {
+          "time": 0.87,
+          "event": {
+            "without": [
+              "dapplecot-contact.md"
+            ],
+            "answer": "555 0117",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 2.01,
+          "event": {
+            "without": [
+              "dapplecot-office.txt"
+            ],
+            "answer": "555 0117",
+            "drop": 0.0,
+            "clear": false
+          }
+        },
+        {
+          "time": 2.69,
+          "event": {
+            "without": [
+              "dapplecot-office.txt",
+              "dapplecot-contact.md"
+            ],
+            "answer": "I do not know.",
+            "drop": 34.39,
+            "clear": true
+          }
+        },
+        {
+          "time": 2.69,
+          "event": {
+            "verdict": "together",
+            "notes": [
+              "dapplecot-office.txt",
+              "dapplecot-contact.md"
+            ],
+            "weak": false,
+            "seconds": 2.68
+          }
+        }
+      ],
+      "pulledOut": [
+        {
+          "id": "pulled-out/dapplecot-office.txt",
+          "name": "dapplecot-office.txt"
+        },
+        {
+          "id": "pulled-out/dapplecot-contact.md",
+          "name": "dapplecot-contact.md"
+        }
+      ]
+    },
+    {
+      "question": "What is the phone number of Dapplecot School?",
+      "pulled": [
+        "dapplecot-contact.md",
+        "dapplecot-office.txt"
+      ],
+      "ask": {
+        "answer": "No note is about this.",
+        "notes": [],
+        "seconds": 0.01
+      },
+      "why": [],
+      "pulledOut": []
+    },
+    {
+      "question": "When does Tolmie Shoes pay my invoice?",
+      "pulled": [],
+      "ask": {
+        "answer": "30 days after the invoice.",
+        "notes": [
+          {
+            "id": "tolmie-payment.txt",
+            "name": "tolmie-payment.txt",
+            "text": "Tolmie Shoes pays 30 days after the invoice. They always pay on time.",
+            "cut": false
+          }
+        ],
+        "seconds": 1.0
+      },
+      "why": [
+        {
+          "time": 0.65,
+          "event": {
+            "without": [
+              "tolmie-payment.txt"
+            ],
+            "answer": "I do not know.",
+            "drop": 33.97,
+            "clear": true
+          }
+        },
+        {
+          "time": 0.65,
+          "event": {
+            "verdict": "one",
+            "notes": [
+              "tolmie-payment.txt"
+            ],
+            "weak": false,
+            "seconds": 0.65
+          }
+        }
+      ],
+      "pulledOut": [
+        {
+          "id": "pulled-out/tolmie-payment.txt",
+          "name": "tolmie-payment.txt"
+        }
+      ]
+    },
+    {
+      "question": "When does Tolmie Shoes pay my invoice?",
+      "pulled": [
+        "tolmie-payment.txt"
+      ],
+      "ask": {
+        "answer": "No note is about this.",
+        "notes": [],
+        "seconds": 0.0
+      },
+      "why": [],
+      "pulledOut": []
+    }
+  ]
+}
