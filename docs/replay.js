@@ -155,6 +155,9 @@
     if (ids.some((id) => read.indexOf(id) < 0)) {
       return reply(400, {error: "That note is not one of the notes it read."});
     }
+    if (ids.some((id) => outNow().indexOf(id) >= 0)) {
+      return reply(409, {error: "This note changed. Ask again."});
+    }
     const steps = recording.steps.filter((other) => other.question === step.question);
     const matters = involved(steps);
     const target = Array.from(new Set(outNow().concat(ids))).filter((id) => matters.has(id)).sort();
