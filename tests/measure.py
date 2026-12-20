@@ -6,14 +6,22 @@ A case file is a list of cases. Each case has:
   old_answer (the out of date answer, empty when there is none),
   right (the right answer).
 
+The hard case file has 16 cases that a plain word search has trouble with.
+Each case has id, kind (yes_no, same_word), question, 4 notes
+(one old fact, one new fact that contradicts it, two more about the same
+client), old_notes [name], new_notes [name], old_answer, right and support.
+support maps one lower case answer word to the notes that give that answer.
+
 python3 -m tests.measure tuning   prints every drop and checks LIMIT
 python3 -m tests.measure          runs the 24 cases once and writes results.md
+python3 -m tests.measure hard     runs the 16 hard cases once and writes results-hard.md
 """
 
 import datetime
 import json
 import os
 import platform
+import re
 import shutil
 import statistics
 import subprocess
@@ -38,6 +46,10 @@ KIND_TEXT = {
     "old_only": "old only",
     "same": "two notes say the same",
     "nothing": "nothing out of date",
+}
+HARD_KIND_TEXT = {
+    "yes_no": "yes or no",
+    "same_word": "same word twice",
 }
 
 
@@ -284,6 +296,231 @@ def render(cases, results, info, date_text, model_name, limit, tuning_note):
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _raw_words(text):
+    return set(re.findall(r"[^\W_]+", text.lower()))
+
+
+def hard_source(case, answer):
+    """The answer word of the case that stands in the answer and its source.
+    Returns (word, source, reason). source is None when the case is not
+    counted and reason says why."""
+    found = [word for word in case["support"] if word in _raw_words(answer)]
+    if len(found) == 1:
+        return found[0], case["support"][found[0]], ""
+    if not found:
+        return None, None, "no answer word was in the answer"
+    return None, None, "more than one answer word was in the answer"
+
+
+def analyse_hard(case, result):
+    texts = {note["name"]: note["text"] for note in case["notes"]}
+    word, source, reason = hard_source(case, result["answer"])
+    counted = source is not None
+    fact_words = why_mod.fact(result["answer"], case["question"])
+    holders = [name for name in result["notes_read"] if why_mod.holds(texts[name], fact_words)]
+    return {
+        "word": word,
+        "source": source,
+        "reason": reason,
+        "counted": counted,
+        "fact": fact_words,
+        "holders": holders,
+        "program_right": counted and result["verdict"] == "one" and result["marked"] == source,
+        "search_right": counted and len(source) == 1 and holders == source,
+        "marked_wrong": [name for name in result["marked"] if counted and name not in source],
+        "changed": result["after"] is not None
+                   and not why_mod.same_answer(result["after"], result["answer"]),
+    }
+
+
+def summarize_hard(cases, results):
+    checks = [analyse_hard(case, result) for case, result in zip(cases, results)]
+    rows = list(zip(cases, results, checks))
+    out = {}
+    for key, kind in (("yes_no", "yes_no"), ("same_word", "same_word"), ("both", None)):
+        part = [row for row in rows if kind is None or row[0]["kind"] == kind]
+        counted = [row for row in part if row[2]["counted"]]
+        out[key] = {
+            "cases": len(part),
+            "counted": len(counted),
+            "program_right": sum(1 for _, _, k in counted if k["program_right"]),
+            "search_right": sum(1 for _, _, k in counted if k["search_right"]),
+            "marked_wrong": sum(1 for _, _, k in counted if k["marked_wrong"]),
+            "changed": sum(1 for _, r, _ in part if r["after"] is not None
+                           and not why_mod.same_answer(r["after"], r["answer"])),
+        }
+    out["not_counted"] = [
+        {"id": case["id"], "reason": check["reason"]}
+        for case, _, check in rows if not check["counted"]
+    ]
+    return out
+
+
+def parse_results_md(text):
+    """Read the case sections of results.md. Returns one entry per case with
+    id, answer, notes_read, verdict and marked."""
+    body = text.split("\n## Cases\n", 1)[1]
+    cases = []
+    for chunk in body.split("\n### ")[1:]:
+        lines = chunk.splitlines()
+        entry = {"id": lines[0].split(":")[0].strip(), "answer": "",
+                 "notes_read": [], "verdict": "", "marked": []}
+        for line in lines[1:]:
+            if line.startswith("Answer: "):
+                entry["answer"] = line[len("Answer: "):].strip()
+            elif line.startswith("It read ") and " notes: " in line:
+                names = line.split(" notes: ", 1)[1].rstrip(".")
+                entry["notes_read"] = [name.strip() for name in names.split(", ")]
+            elif line.startswith("Verdict: "):
+                rest = line[len("Verdict: "):]
+                verdict, _, marked = rest.partition(", marked: ")
+                entry["verdict"] = verdict.strip()
+                marked = marked.strip().rstrip(".")
+                if marked != "nothing":
+                    entry["marked"] = [name.strip() for name in marked.split(", ")]
+        cases.append(entry)
+    return cases
+
+
+def read_results_md():
+    with open(os.path.join(ROOT, "results.md"), encoding="utf-8") as f:
+        return f.read()
+
+
+def old_case_counts(results_text, cases):
+    """The same two counts for the 24 cases of results.md, from that text and
+    cases.json. No model is asked. Counted are the cases where exactly one
+    read note holds the fact of the answer."""
+    by_id = {case["id"]: case for case in cases}
+    single = []
+    total = 0
+    for entry in parse_results_md(results_text):
+        case = by_id[entry["id"]]
+        total += 1
+        texts = {note["name"]: note["text"] for note in case["notes"]}
+        fact_words = why_mod.fact(entry["answer"], case["question"])
+        holders = [name for name in entry["notes_read"] if why_mod.holds(texts[name], fact_words)]
+        if len(holders) == 1:
+            single.append((entry, holders[0]))
+    return {
+        "total": total,
+        "one_holder": len(single),
+        "program_right": sum(1 for entry, source in single
+                             if entry["verdict"] == "one" and entry["marked"] == [source]),
+    }
+
+
+def render_hard(cases, results, info, date_text, model_name, limit, old_counts):
+    summary = summarize_hard(cases, results)
+    yes = summary["yes_no"]
+    same = summary["same_word"]
+    both = summary["both"]
+
+    def of(value, base):
+        return f"{value} of {base}"
+
+    lines = [
+        "# Results of the hard cases",
+        "",
+        f"Measured on {date_text} on a Mac with {info['chip']} and {info['memory']} of memory, "
+        f"macOS {info['macos']}. Model {model_name} through {info['frugl']}.",
+        f"Each of the {both['cases']} cases ran once. Nothing was run a second time.",
+        "These cases were written so that a plain word search for the answer has trouble. "
+        "In the 24 cases of results.md a word search would find the note as well as this program.",
+        "",
+        "## Counts",
+        "",
+        "Each case names one answer word for the old answer and one for the new. "
+        "A case is counted when exactly one of the two stands in the answer.",
+        "",
+        "| What | yes or no | same word twice | both |",
+        "|---|---|---|---|",
+        f"| Cases | {yes['cases']} | {same['cases']} | {both['cases']} |",
+        f"| Counted | {yes['counted']} | {same['counted']} | {both['counted']} |",
+        f"| The program found the source of the answer | {of(yes['program_right'], yes['counted'])} | "
+        f"{of(same['program_right'], same['counted'])} | {of(both['program_right'], both['counted'])} |",
+        f"| A word search found the source of the answer | {of(yes['search_right'], yes['counted'])} | "
+        f"{of(same['search_right'], same['counted'])} | {of(both['search_right'], both['counted'])} |",
+        f"| The program marked a note that is not the source | {of(yes['marked_wrong'], yes['counted'])} | "
+        f"{of(same['marked_wrong'], same['counted'])} | {of(both['marked_wrong'], both['counted'])} |",
+        f"| The answer changed after the pull | {of(yes['changed'], yes['cases'])} | "
+        f"{of(same['changed'], same['cases'])} | {of(both['changed'], both['cases'])} |",
+        "",
+    ]
+    if summary["not_counted"]:
+        plural = "cases were" if len(summary["not_counted"]) != 1 else "case was"
+        lines.append(f"{len(summary['not_counted'])} {plural} not counted:")
+        for item in summary["not_counted"]:
+            lines.append(f"- {item['id']}: {item['reason']}.")
+        lines.append("")
+    else:
+        lines.append("Every case was counted.")
+        lines.append("")
+    lines += [
+        "## The 24 cases of results.md",
+        "",
+        "The same two counts were made for the 24 cases of results.md by reading that file "
+        "and cases.json. No model was asked.",
+        f"{old_counts['one_holder']} of the {old_counts['total']} cases have exactly one read note "
+        "that holds the fact of the answer. A word search is right on those by definition: "
+        f"{old_counts['one_holder']} of {old_counts['one_holder']}.",
+        f"The program was right on {old_counts['program_right']} of {old_counts['one_holder']}, "
+        "with the same meaning of right as in the table above.",
+        "",
+        "## Threshold",
+        "",
+        f"LIMIT is {limit:g}.",
+        "",
+        "## Cases",
+        "",
+    ]
+    for case, result in zip(cases, results):
+        check = analyse_hard(case, result)
+        lines.append(f"### {case['id']}: {HARD_KIND_TEXT[case['kind']]}")
+        lines.append("")
+        lines.append(f"Question: {case['question']}")
+        lines.append("")
+        lines.append(f"Answer: {result['answer'] or '(no answer)'}")
+        lines.append("")
+        if result["notes_read"]:
+            lines.append(f"It read {len(result['notes_read'])} notes: "
+                         + ", ".join(result["notes_read"]) + ".")
+            lines.append("")
+        if result["tests"]:
+            lines.append("| Without this note | It says | Drop | Clear |")
+            lines.append("|---|---|---|---|")
+            for event in result["tests"]:
+                drop = "none" if event["drop"] is None else f"{event['drop']:g}"
+                lines.append(f"| {_without_text(event)} | {event['answer']} | {drop} | "
+                             f"{'yes' if event['clear'] else 'no'} |")
+            lines.append("")
+        if result["error"]:
+            lines.append(f"Error: {result['error']}")
+            lines.append("")
+        marked = ", ".join(result["marked"]) if result["marked"] else "nothing"
+        lines.append(f"Verdict: {result['verdict']}, marked: {marked}.")
+        lines.append("")
+        if check["counted"]:
+            lines.append(f"The answer word is {check['word']} and its source is {check['source'][0]}.")
+            lines.append(f"The program found the source: {'yes' if check['program_right'] else 'no'}.")
+            holders = ", ".join(check["holders"]) if check["holders"] else "none"
+            lines.append(f"A word search found the source: {'yes' if check['search_right'] else 'no'}. "
+                         f"Read notes that hold the fact of the answer: {holders}.")
+        else:
+            lines.append(f"This case is not counted because {check['reason']}.")
+        if check["marked_wrong"]:
+            lines.append("The program marked a note that is not the source: "
+                         + ", ".join(check["marked_wrong"]) + ".")
+        lines.append("")
+        if result["after"] is not None:
+            lines.append(f"After the pull: {result['after']}. "
+                         f"The answer changed: {'yes' if check['changed'] else 'no'}.")
+            lines.append("")
+        lines.append(f"Seconds: answer {result['seconds_answer']}, test {result['seconds_test']}.")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def tuning_drops(cases, results):
     source, other = [], []
     for case, result in zip(cases, results):
@@ -367,11 +604,14 @@ def machine_info():
 
 
 def main(argv):
-    tuning = argv[1:] == ["tuning"]
-    if argv[1:] and not tuning:
-        print("usage: python3 -m tests.measure [tuning]", file=sys.stderr)
+    args = argv[1:]
+    if args not in ([], ["tuning"], ["hard"]):
+        print("usage: python3 -m tests.measure [tuning] [hard]", file=sys.stderr)
         return 2
-    cases = load("tuning.json" if tuning else "cases.json")
+    tuning = args == ["tuning"]
+    hard = args == ["hard"]
+    name = "tuning.json" if tuning else "hard_cases.json" if hard else "cases.json"
+    cases = load(name)
     model = model_mod.Model(model_mod.DEFAULT_MODEL)
     model.start()
     try:
@@ -383,6 +623,18 @@ def main(argv):
         model.stop()
     if tuning:
         print_tuning(cases, results)
+        return 0
+    if hard:
+        old = old_case_counts(read_results_md(), load("cases.json"))
+        text = render_hard(cases, results, machine_info(), datetime.date.today().isoformat(),
+                           model_mod.DEFAULT_MODEL, why_mod.LIMIT, old)
+        with open(os.path.join(ROOT, "results-hard.md"), "w", encoding="utf-8") as f:
+            f.write(text)
+        summary = summarize_hard(cases, results)
+        for key, value in summary["both"].items():
+            print(f"{key}: {value}")
+        for item in summary["not_counted"]:
+            print(f"not counted {item['id']}: {item['reason']}")
         return 0
     text = render(cases, results, machine_info(), datetime.date.today().isoformat(),
                   model_mod.DEFAULT_MODEL, why_mod.LIMIT, TUNING_NOTE)
