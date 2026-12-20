@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Ask your notes</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="look.css">
+</head>
+<body data-demo="1">
+<canvas id="threads" aria-hidden="true"></canvas>
+<main>
+<header>
+<p class="recording-note">Try it here. These answers are a recording of the real AI on a Mac. Nothing you type is sent. <a href="https://github.com/ambujone/onebadmemory#start-it">Use it with your own notes</a></p>
+<h1>Ask your notes</h1>
+<details id="notes-box">
+<summary id="count"></summary>
+<ul id="notes"></ul>
+<div id="skipped-section" hidden>
+<h2>Skipped files</h2>
+<ul id="skipped"></ul>
+</div>
+</details>
+</header>
+<form id="ask-form">
+<label class="hidden-label" for="question">Your question</label>
+<input id="question" name="question" type="text" autocomplete="off" placeholder="Ask about your notes">
+<button id="ask" type="submit" disabled>Ask</button>
+</form>
+<p id="ai-status" hidden></p>
+<p id="error" hidden></p>
+<section id="result" hidden aria-live="polite">
+<p id="asked" class="asked"></p>
+<p id="before" class="before" hidden></p>
+<p id="answer" class="answer"></p>
+<p id="read-count"></p>
+<div id="actions">
+<button id="why" type="button" disabled>Why did it say that?</button>
+<p id="verdict" class="verdict" hidden></p>
+<button id="pull-together" type="button" hidden>Pull them out together</button>
+<button id="back" type="button" hidden>Put it back</button>
+<p id="back-hint" class="back-hint" hidden>Was the first answer right? Put the note back.</p>
+</div>
+<p id="weak" class="weak" hidden>This AI does not say how sure it is, so this can point to the wrong note.</p>
+<ul id="cards"></ul>
+<p id="thread-hint" class="thread-hint" hidden>The brighter the thread the more the answer hangs on that note.</p>
+</section>
+<div id="ask-else" hidden>
+<h2>Ask something else</h2>
+</div>
+<div class="demo-questions">
+<button type="button" class="demo-question" disabled>What is my day rate at Quernby Bakery?</button>
+<button type="button" class="demo-question" disabled>What is the phone number of Dapplecot School?</button>
+<button type="button" class="demo-question" disabled>When does Tolmie Shoes pay my invoice?</button>
+</div>
+<section id="pulled-section" hidden>
+<h2>Pulled out notes</h2>
+<p class="section-note">They are in the folder pulled-out. Nothing was deleted.</p>
+<ul id="pulled"></ul>
+</section>
+</main>
+<script src="replay.js"></script>
+<script src="page.js"></script>
+</body>
+</html>
