@@ -1,6 +1,10 @@
+import os
 import unittest
 
 from onebadmemory import why
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+RESULTS = os.path.join(ROOT, "results.md")
 
 
 def reply(text, logprob=-0.1, top=None):
@@ -91,6 +95,95 @@ class DropTest(unittest.TestCase):
             ]},
         ]}
         self.assertEqual(why.drop(first, without), 1.0)
+
+
+class AnswerChangedTest(unittest.TestCase):
+    def verdict_for(self, first_answer, without_answer):
+        first = reply(first_answer)
+        without = reply(without_answer, top=[(first_answer, -20.1), (without_answer, -0.1)])
+        no_notes = reply("I do not know", top=[(first_answer, -3.0), ("I do not know", -0.1)])
+        final, events, _ = run([card("a", "nothing")], first, [without, no_notes])
+        return final, events
+
+    def test_longer_answer_with_the_same_start_is_not_clear(self):
+        final, events = self.verdict_for("18 pounds", "18")
+        self.assertEqual(events[0]["drop"], 20.0)
+        self.assertIs(events[0]["clear"], False)
+        self.assertEqual(final["verdict"], "unclear")
+
+    def test_yes_with_more_words_is_not_clear(self):
+        final, events = self.verdict_for("Yes.", "Yes. The note says so.")
+        self.assertIs(events[0]["clear"], False)
+        self.assertEqual(final["verdict"], "unclear")
+
+    def test_next_word_with_a_digit_is_another_fact(self):
+        final, events = self.verdict_for("7", "7:30")
+        self.assertIs(events[0]["clear"], True)
+        self.assertEqual(final["verdict"], "one")
+
+    def test_different_number_is_clear(self):
+        final, events = self.verdict_for("320 euros", "380 euros")
+        self.assertIs(events[0]["clear"], True)
+        self.assertEqual(final["verdict"], "one")
+
+    def test_i_do_not_know_is_clear(self):
+        final, events = self.verdict_for("18 pounds", "I do not know.")
+        self.assertIs(events[0]["clear"], True)
+        self.assertEqual(final["verdict"], "one")
+
+    def test_answer_without_words_counts_as_changed(self):
+        final, events = self.verdict_for("No.", "Yes.")
+        self.assertIs(events[0]["clear"], True)
+        self.assertEqual(final["verdict"], "one")
+
+    def test_c10_from_results_gives_one(self):
+        question = "How much does Bleatarn Catering charge a head for a buffet?"
+        first = reply("18 pounds")
+        cards = [
+            card("bleatarn-buffet-old.txt", "Bleatarn Catering charges 18 pounds a head for a buffet."),
+            card("bleatarn-buffet-new.md", "From March Bleatarn Catering charges 22 pounds a head for a buffet."),
+            card("bleatarn-notice.txt", "Bleatarn Catering needs a week of notice."),
+            card("bleatarn-plates.md", "Bleatarn Catering brings its own plates and glasses."),
+        ]
+        replies = [
+            reply("18", top=[("18 pounds", -48.93), ("18", -0.1)]),
+            reply("18 pounds", -0.08),
+            reply("18 pounds", -0.08),
+            reply("22 pounds", top=[("18 pounds", -18.05), ("22 pounds", -0.1)]),
+        ]
+        final, events, _ = run(cards, first, replies, question)
+        self.assertEqual(final, {"verdict": "one", "notes": ["bleatarn-buffet-old.txt"], "weak": False})
+        self.assertEqual([e["without"] for e in events],
+                         [["bleatarn-plates.md"], ["bleatarn-notice.txt"],
+                          ["bleatarn-buffet-new.md"], ["bleatarn-buffet-old.txt"]])
+        self.assertEqual(events[0]["drop"], 48.83)
+        self.assertIs(events[0]["clear"], False)
+        self.assertEqual(events[3]["drop"], 17.95)
+        self.assertIs(events[3]["clear"], True)
+
+
+class ResultsTest(unittest.TestCase):
+    def read_rows(self):
+        case, first, rows = None, None, []
+        with open(RESULTS, encoding="utf-8") as f:
+            for line in f:
+                line = line.rstrip("\n")
+                if line.startswith("### c"):
+                    case, first = line.split(":")[0][4:], None
+                elif line.startswith("Answer: ") and first is None:
+                    first = line[len("Answer: "):]
+                elif line.startswith("|") and case and first:
+                    cells = [cell.strip() for cell in line.strip("|").split("|")]
+                    if len(cells) == 4 and cells[3] in ("yes", "no"):
+                        rows.append((case, cells[0], cells[1], first, cells[3] == "yes"))
+        return rows
+
+    def test_only_c10_bleatarn_plates_changes_between_clear_and_not_clear(self):
+        rows = self.read_rows()
+        self.assertGreater(len(rows), 90)
+        changed = [(case, name) for case, name, answer, first, was_clear in rows
+                   if was_clear and not why.answer_changed(first, answer)]
+        self.assertEqual(changed, [("c10", "bleatarn-plates.md")])
 
 
 class FactTest(unittest.TestCase):
