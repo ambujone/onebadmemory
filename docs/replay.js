@@ -58,8 +58,18 @@
     return a.length === b.length && a.every((value, i) => value === b[i]);
   }
 
+  function normalizeQuestion(text) {
+    return text
+      .toLowerCase()
+      .trim()
+      .replace(/\s+/g, " ")
+      .replace(/[.?!]+$/, "")
+      .trim();
+  }
+
   function findStep(recording, question) {
-    const steps = recording.steps.filter((step) => step.question === question);
+    const wanted = normalizeQuestion(question);
+    const steps = recording.steps.filter((step) => normalizeQuestion(step.question) === wanted);
     if (!steps.length) return {questionKnown: false, step: null};
     const out = matter(steps);
     for (const step of steps) {

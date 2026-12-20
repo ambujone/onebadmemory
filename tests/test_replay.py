@@ -182,6 +182,21 @@ FLOW = r'''
 })().then(report, fail);
 '''.replace("UNKNOWN", UNKNOWN_QUESTION)
 
+NORMALIZE = r'''
+(async () => {
+  for (const question of ["what is my day rate", "  What   IS my day rate?? ",
+                          "WHAT IS MY DAY RATE.", "What is my day rate!"]) {
+    const got = await ask(question);
+    check("question match " + JSON.stringify(question),
+          got.data.ask > 0 && got.data.answer === "320 euros", got.data.answer);
+  }
+  const other = await ask("Is my day rate 320 euros?");
+  check("another question is not a match", other.data.answer === "UNKNOWN", other.data.answer);
+  const longer = await ask("What is my day rate at Quernby Bakery?");
+  check("a longer question is not a match", longer.data.answer === "UNKNOWN", longer.data.answer);
+})().then(report, fail);
+'''.replace("UNKNOWN", UNKNOWN_QUESTION)
+
 BROKEN_HARNESS = r'''
 "use strict";
 const fs = require("fs");
@@ -305,6 +320,15 @@ class ReplayTest(unittest.TestCase):
             self.run_node(HARNESS + FLOW, path)
 
     @unittest.skipUnless(NODE, SKIP_NODE)
+    def test_replay_js_knows_a_question_typed_in_other_case_or_spacing(self):
+        _, data = self.record()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "recording.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            self.run_node(HARNESS + NORMALIZE, path)
+
+    @unittest.skipUnless(NODE, SKIP_NODE)
     def test_replay_js_says_when_the_recording_did_not_load(self):
         self.run_node(BROKEN_HARNESS + BROKEN, None)
 
@@ -344,7 +368,9 @@ class BuildTest(unittest.TestCase):
             self.assertIn("<title>onebadmemory: which note made the AI say that?</title>", html)
             self.assertIn('<meta name="description" content="', html)
             self.assertIn("<h1>One bad memory made this AI lie. Which note was it?</h1>", html)
-            self.assertIn('<p class="try-hint">Click the first question. Then click why.</p>', html)
+            self.assertIn('<p class="try-hint">It is March. Nell asks her notes for her day rate'
+                          ' and gets the old price. Click the first question. Then click why.</p>',
+                          html)
             self.assertIn("The answers are a recording of the real AI on a Mac."
                           " Nothing you type is sent.", html)
             self.assertIn('href="https://github.com/ambujone/onebadmemory#start-it"', html)
