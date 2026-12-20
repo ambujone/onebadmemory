@@ -105,6 +105,33 @@ class AnswerChangedTest(unittest.TestCase):
         final, events, _ = run([card("a", "nothing")], first, [without, no_notes])
         return final, events
 
+    def test_pairs(self):
+        for a, b in [("Open", "Not open"),
+                     ("Open.", "Open no more"),
+                     ("Dogs are allowed", "Dogs are not allowed"),
+                     ("Monday", "Monday and Friday"),
+                     ("7", "7:30"),
+                     ("320 euros", "380 euros"),
+                     ("18 pounds", "I do not know."),
+                     ("...", "Yes.")]:
+            self.assertTrue(why.answer_changed(a, b), (a, b))
+            self.assertTrue(why.answer_changed(b, a), (a, b))
+        for a, b in [("No.", "No. They close at 4."),
+                     ("18 pounds", "18"),
+                     ("Yes.", "Yes. The note says so.")]:
+            self.assertFalse(why.answer_changed(a, b), (a, b))
+            self.assertFalse(why.answer_changed(b, a), (a, b))
+
+    def test_not_open_is_clear(self):
+        final, events = self.verdict_for("Open", "Not open")
+        self.assertIs(events[0]["clear"], True)
+        self.assertEqual(final["verdict"], "one")
+
+    def test_no_with_more_words_is_not_clear(self):
+        final, events = self.verdict_for("No.", "No. They close at 4.")
+        self.assertIs(events[0]["clear"], False)
+        self.assertEqual(final["verdict"], "unclear")
+
     def test_longer_answer_with_the_same_start_is_not_clear(self):
         final, events = self.verdict_for("18 pounds", "18")
         self.assertEqual(events[0]["drop"], 20.0)
@@ -132,7 +159,7 @@ class AnswerChangedTest(unittest.TestCase):
         self.assertEqual(final["verdict"], "one")
 
     def test_answer_without_words_counts_as_changed(self):
-        final, events = self.verdict_for("No.", "Yes.")
+        final, events = self.verdict_for("...", "Yes.")
         self.assertIs(events[0]["clear"], True)
         self.assertEqual(final["verdict"], "one")
 
