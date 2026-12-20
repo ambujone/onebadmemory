@@ -335,13 +335,25 @@ class BuildTest(unittest.TestCase):
                 html = f.read()
             self.assertNotIn('href="/', html)
             self.assertNotIn('src="/', html)
+            self.assertNotIn("style=", html)
             self.assertIn('href="favicon.svg"', html)
             self.assertIn('href="look.css"', html)
+            self.assertIn('href="try.css"', html)
             self.assertIn('<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">',
                           html)
-            self.assertIn("Try it here. These answers are a recording of the real AI on a Mac."
+            self.assertIn("<title>onebadmemory: which note made the AI say that?</title>", html)
+            self.assertIn('<meta name="description" content="', html)
+            self.assertIn("<h1>One bad memory made this AI lie. Which note was it?</h1>", html)
+            self.assertIn('<p class="try-hint">Click the first question. Then click why.</p>', html)
+            self.assertIn("The answers are a recording of the real AI on a Mac."
                           " Nothing you type is sent.", html)
             self.assertIn('href="https://github.com/ambujone/onebadmemory#start-it"', html)
+            self.assertIn('class="demo-question try-first"', html)
+            self.assertEqual(html.count('class="demo-question try-first"'), 1)
+            self.assertEqual(html.count('class="demo-question"'), len(server.DEMO_QUESTIONS) - 1)
+            self.assertLess(html.index('class="demo-questions"'),
+                            html.index("recording-note"),
+                            "the recording line no longer sits under the question buttons")
             self.assertIn('data-demo="1"', html)
             for question in server.DEMO_QUESTIONS:
                 self.assertIn(escape(question), html)
@@ -350,13 +362,24 @@ class BuildTest(unittest.TestCase):
             for name in ("page.js", "look.css", "favicon.svg"):
                 self.assertEqual(self.read(os.path.join(out, name)),
                                  self.read(os.path.join(page, name)), name)
+            self.assertTrue(os.path.isfile(os.path.join(out, "try.css")))
             self.assertTrue(os.path.isfile(os.path.join(out, ".nojekyll")))
+
+    def test_the_extra_look_stays_out_of_the_program_page(self):
+        with open(os.path.join(ROOT, "onebadmemory", "page", "look.css"),
+                  encoding="utf-8") as f:
+            css = f.read()
+        self.assertNotIn("recording-note", css)
+        self.assertNotIn("try-first", css)
+        self.assertNotIn("try-hint", css)
 
     def test_docs_are_built_from_the_current_page(self):
         with tempfile.TemporaryDirectory() as out:
             replay.build(out)
             built = self.read(os.path.join(out, "index.html"))
+            try_css = self.read(os.path.join(out, "try.css"))
         self.assertEqual(self.read(os.path.join(DOCS, "index.html")), built)
+        self.assertEqual(self.read(os.path.join(DOCS, "try.css")), try_css)
         page = os.path.join(ROOT, "onebadmemory", "page")
         for name in ("page.js", "look.css", "favicon.svg"):
             self.assertEqual(self.read(os.path.join(DOCS, name)),

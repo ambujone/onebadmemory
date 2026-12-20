@@ -28,10 +28,52 @@ DOCS = os.path.join(ROOT, "docs")
 PULLED = "pulled-out/"
 READY_TIMEOUT = 2 * 60 * 60
 NOTE = (
-    '<p class="recording-note">Try it here. These answers are a recording of the real AI on a'
-    ' Mac. Nothing you type is sent. <a href="https://github.com/ambujone/onebadmemory#start-it">'
-    'Use it with your own notes</a></p>'
+    '<p class="recording-note">The answers are a recording of the real AI on a Mac. Nothing you'
+    ' type is sent. <a href="https://github.com/ambujone/onebadmemory#start-it">Use it with your'
+    ' own notes</a></p>'
 )
+
+# The extra look of the page that plays the recording. The page of the program stays without it,
+# so these rules live here and not in onebadmemory/page/look.css.
+TRY_CSS = """/* Extra look for the page that plays the recording. */
+
+h1 {
+  font-size: 1.25rem;
+}
+
+.try-hint {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.recording-note {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.recording-note a {
+  color: var(--accent);
+}
+
+/* The first question keeps the bright look of the Ask button until the first answer. */
+.demo-question.try-first {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: transparent;
+}
+
+.demo-question.try-first:hover:not(:disabled) {
+  background: #DCE7FB;
+}
+
+#result:not([hidden]) ~ .demo-questions .demo-question.try-first,
+#result:not([hidden]) ~ .demo-questions .demo-question.try-first:hover:not(:disabled) {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
+"""
 
 
 class Client:
@@ -229,14 +271,29 @@ def build(out_dir):
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">')
-    html = html.replace("<h1>Ask your notes</h1>", NOTE + "\n<h1>Ask your notes</h1>")
+    html = html.replace(
+        "<title>Ask your notes</title>",
+        "<title>onebadmemory: which note made the AI say that?</title>\n"
+        '<meta name="description" content="This page plays back real recorded answers of a'
+        ' small AI reading notes and shows the one bad note behind a wrong answer.">')
+    html = html.replace(
+        "<h1>Ask your notes</h1>",
+        "<h1>One bad memory made this AI lie. Which note was it?</h1>\n"
+        '<p class="try-hint">Click the first question. Then click why.</p>')
+    html = html.replace('class="demo-question"', 'class="demo-question try-first"', 1)
+    html = html.replace('<section id="pulled-section" hidden>',
+                        NOTE + "\n" + '<section id="pulled-section" hidden>')
     html = html.replace('href="/favicon.svg"', 'href="favicon.svg"')
-    html = html.replace('href="/look.css"', 'href="look.css"')
+    html = html.replace('<link rel="stylesheet" href="/look.css">',
+                        '<link rel="stylesheet" href="look.css">\n'
+                        '<link rel="stylesheet" href="try.css">')
     html = html.replace('<script src="/page.js"></script>',
                         '<script src="replay.js"></script>\n<script src="page.js"></script>')
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(html)
+    with open(os.path.join(out_dir, "try.css"), "w", encoding="utf-8") as f:
+        f.write(TRY_CSS)
     page = os.path.join(ROOT, "onebadmemory", "page")
     for name in ("page.js", "look.css", "favicon.svg"):
         shutil.copyfile(os.path.join(page, name), os.path.join(out_dir, name))

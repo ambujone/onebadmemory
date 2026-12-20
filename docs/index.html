@@ -4,16 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
-<title>Ask your notes</title>
+<title>onebadmemory: which note made the AI say that?</title>
+<meta name="description" content="This page plays back real recorded answers of a small AI reading notes and shows the one bad note behind a wrong answer.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="look.css">
+<link rel="stylesheet" href="try.css">
 </head>
 <body data-demo="1">
 <canvas id="threads" aria-hidden="true"></canvas>
 <main>
 <header>
-<p class="recording-note">Try it here. These answers are a recording of the real AI on a Mac. Nothing you type is sent. <a href="https://github.com/ambujone/onebadmemory#start-it">Use it with your own notes</a></p>
-<h1>Ask your notes</h1>
+<h1>One bad memory made this AI lie. Which note was it?</h1>
+<p class="try-hint">Click the first question. Then click why.</p>
 <details id="notes-box">
 <summary id="count"></summary>
 <ul id="notes"></ul>
@@ -50,10 +52,11 @@
 <h2>Ask something else</h2>
 </div>
 <div class="demo-questions">
-<button type="button" class="demo-question" disabled>What is my day rate at Quernby Bakery?</button>
+<button type="button" class="demo-question try-first" disabled>What is my day rate at Quernby Bakery?</button>
 <button type="button" class="demo-question" disabled>What is the phone number of Dapplecot School?</button>
 <button type="button" class="demo-question" disabled>When does Tolmie Shoes pay my invoice?</button>
 </div>
+<p class="recording-note">The answers are a recording of the real AI on a Mac. Nothing you type is sent. <a href="https://github.com/ambujone/onebadmemory#start-it">Use it with your own notes</a></p>
 <section id="pulled-section" hidden>
 <h2>Pulled out notes</h2>
 <p class="section-note">They are in the folder pulled-out. Nothing was deleted.</p>

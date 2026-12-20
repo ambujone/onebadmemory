@@ -1,0 +1,38 @@
+/* Extra look for the page that plays the recording. */
+
+h1 {
+  font-size: 1.25rem;
+}
+
+.try-hint {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+
+.recording-note {
+  margin: 1.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.recording-note a {
+  color: var(--accent);
+}
+
+/* The first question keeps the bright look of the Ask button until the first answer. */
+.demo-question.try-first {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: transparent;
+}
+
+.demo-question.try-first:hover:not(:disabled) {
+  background: #DCE7FB;
+}
+
+#result:not([hidden]) ~ .demo-questions .demo-question.try-first,
+#result:not([hidden]) ~ .demo-questions .demo-question.try-first:hover:not(:disabled) {
+  background: var(--card);
+  color: var(--ink);
+  border-color: var(--line);
+}
