@@ -64,7 +64,7 @@ For one question, with `notes` = the notes in the prompt:
 
 - **The first start downloads 4.1 GB.** The program says so and asks before it starts: "The AI is a download of 4.1 GB. It is kept for the next time. Go on? [y/N]". `--yes` skips the question. It does not ask when the model is in `~/.cache/frugl/hf` or a folder is given. It needs about 2.3 GB of memory.
 - The app starts `frugl serve MODEL --weights q8 --context 4096 --port 0 --stop-with-stdin`, on a Mac also with `--backend metal`. It reads the address from the line `serving ... at http://127.0.0.1:PORT/v1`. It keeps stdin open, so frugl stops when the app stops, also after a crash.
-- `--model NAME_OR_FOLDER` picks another model. The README says that only the default was tested.
+- `--model NAME_OR_FOLDER` picks another model. The README says which models were tried.
 - `--api http://127.0.0.1:11434/v1 --model NAME` uses a server that runs already, such as Ollama. Only addresses on localhost and loopback are allowed. Redirects are not followed and no proxy is used. The default frugl model is never sent to another server. The question about the 4.1 GB download is never asked with `--api`.
 - With `--api` the app asks `GET base/models` at the start and reads the names in `data[].id`. A `--model` NAME is taken when the list has NAME or NAME + `:latest`, and the name is sent as the list has it. A 404 on `/models` goes on with the given name.
 - With no `--model` and exactly one model, that model is taken. More than one prints "Choose a model with --model. The server has these:" and the names one per line and ends with code 2. A `--model` that the list does not have prints the same and ends with code 2.
@@ -157,11 +157,11 @@ The page never says "wrong note", "fixed" or "corrected". It says "Now it says".
 - It finds the note that the answer came from. It does not know if the note is **right**. You decide. If the answer was right and you pull that note out, the next answer gets worse. Put it back.
 - If two notes say the same thing no single one is the source. The page says so and can pull them out together.
 - With an old and a new note the AI sometimes takes the old one and sometimes the new one. Nobody can promise which.
-- Tested only with short made-up notes and direct questions that share words with the note. **Not tested:** long notes, questions that need two notes, questions in other words than the note and other languages.
+- Tested only with made-up notes and direct questions that share words with the note. **Not tested:** questions that need two notes, questions in other words than the note and other languages.
 - It finds notes by words. A note that uses other words for the same thing is not found.
 - The first start downloads 4.1 GB and it needs about 2.3 GB of memory.
 - "Pull out" takes the note out of what the AI reads. Nothing is removed from inside a trained model.
-- Tested on one Mac with an Apple M4 and 16 GB of memory and only with the default model. It should run on Linux with an NVIDIA GPU but nobody tried. Each case ran once. Nobody outside uses it yet.
+- Tested on one Mac with an Apple M4 and 16 GB of memory with the default model. Ollama with Llama 3.2 was tried on a Linux computer on December 20. Each case ran once. Nobody outside uses it yet.
 
 ## Test of the method
 
