@@ -20,7 +20,7 @@ class DemoNotesTest(unittest.TestCase):
 
     def test_quernby_notes_besides_the_rates(self):
         self.assertEqual(self.notes["quernby-boxes.txt"],
-                         "The new cake boxes for Quernby Bakery are 24 cm wide. The logo goes on the lid.\n")
+                         "Quernby Bakery wants 320 new cake boxes. They are 24 cm wide and the logo goes on the lid.\n")
         self.assertEqual(self.notes["quernby-contact.md"],
                          "Tom Hale runs Quernby Bakery. Call him before nine because he starts baking early.\n")
         self.assertEqual(self.notes["quernby-van.txt"],
@@ -35,6 +35,10 @@ class DemoNotesTest(unittest.TestCase):
         self.assertNotIn("January", self.notes[old[0]])
         self.assertIn("January", self.notes[new[0]])
         self.assertEqual(self.with_word("January"), new)
+
+    def test_two_quernby_notes_hold_320_and_one_holds_320_euros(self):
+        self.assertEqual(len(self.with_word("Quernby Bakery", "320")), 2)
+        self.assertEqual(len(self.with_word("Quernby Bakery", "320 euros")), 1)
 
     def test_dapplecot_phone_in_two_notes(self):
         self.assertEqual(len(self.with_word("Dapplecot School", "555 0117")), 2)
