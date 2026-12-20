@@ -29,8 +29,22 @@ PULLED = "pulled-out/"
 READY_TIMEOUT = 2 * 60 * 60
 NOTE = (
     '<p class="recording-note">The answers are a recording of the real AI on a Mac. Nothing you'
-    ' type is sent. <a href="https://github.com/ambujone/onebadmemory#start-it">Use it with your'
-    ' own notes</a></p>'
+    ' type is sent.</p>'
+)
+COST = (
+    '<section class="cost">\n'
+    '<h2>What does your AI tell your customers?</h2>\n'
+    '<p>In 2024 <a href="https://www.cbc.ca/amp/1.7116416">Air Canada had to pay a customer</a>'
+    ' because its chatbot gave him the wrong refund rule. The tribunal said the airline is'
+    ' responsible for what its chatbot says.</p>\n'
+    '<p>Your AI may read price lists, policies and offers. When one of them is out of date you'
+    ' can find the one behind a wrong answer, pull it out and ask again before the offer goes'
+    ' out.</p>\n'
+    '<p>Free and open source. Today it reads a folder of text notes and does not connect to a'
+    ' chatbot. It runs on your own computer with <a href="https://github.com/ambujone/frugl">'
+    'frugl</a> so your files stay with you. <a href="https://github.com/ambujone/onebadmemory'
+    '#start-it">Try it with your own notes</a></p>\n'
+    '</section>'
 )
 
 # The extra look of the page that plays the recording. The page of the program stays without it,
@@ -53,6 +67,21 @@ h1 {
 }
 
 .recording-note a {
+  color: var(--accent);
+}
+
+.cost {
+  max-width: 42rem;
+  margin: 3rem auto 0;
+}
+
+.cost p {
+  margin: 0 0 0.75rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.cost a {
   color: var(--accent);
 }
 
@@ -280,16 +309,17 @@ def build(out_dir):
     html = html.replace(
         "<title>Ask your notes</title>",
         "<title>onebadmemory: which note made the AI say that?</title>\n"
-        '<meta name="description" content="This page plays back real recorded answers of a'
-        ' small AI reading notes and shows the one bad note behind a wrong answer.">')
+        '<meta name="description" content="One old note made an AI quote the wrong price. See'
+        ' which note it was, pull it out and ask again. Real recorded answers.">')
     html = html.replace(
         "<h1>Ask your notes</h1>",
-        "<h1>One bad memory made this AI lie. Which note was it?</h1>\n"
-        '<p class="try-hint">It is March. Nell asks her notes for her day rate and gets the'
-        ' old price. Click the first question. Then click why.</p>')
+        "<h1>One old note made this AI quote the wrong price. Which note was it?</h1>\n"
+        '<p class="try-hint">A bakery asks Nell for her price. Her AI reads her notes and gives'
+        " last year's. On a ten day job she loses 600 euros. Click the first question. Then"
+        ' click why.</p>')
     html = html.replace('class="demo-question"', 'class="demo-question try-first"', 1)
     html = html.replace('<section id="pulled-section" hidden>',
-                        NOTE + "\n" + '<section id="pulled-section" hidden>')
+                        NOTE + "\n" + COST + "\n" + '<section id="pulled-section" hidden>')
     html = html.replace('href="/favicon.svg"', 'href="favicon.svg"')
     html = html.replace('<link rel="stylesheet" href="/look.css">',
                         '<link rel="stylesheet" href="look.css">\n'

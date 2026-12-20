@@ -366,11 +366,15 @@ class BuildTest(unittest.TestCase):
             self.assertIn('<meta http-equiv="Content-Security-Policy" content="default-src \'self\'">',
                           html)
             self.assertIn("<title>onebadmemory: which note made the AI say that?</title>", html)
-            self.assertIn('<meta name="description" content="', html)
-            self.assertIn("<h1>One bad memory made this AI lie. Which note was it?</h1>", html)
-            self.assertIn('<p class="try-hint">It is March. Nell asks her notes for her day rate'
-                          ' and gets the old price. Click the first question. Then click why.</p>',
-                          html)
+            self.assertIn(
+                '<meta name="description" content="One old note made an AI quote the wrong price.'
+                ' See which note it was, pull it out and ask again. Real recorded answers.">',
+                html)
+            self.assertIn("<h1>One old note made this AI quote the wrong price."
+                          " Which note was it?</h1>", html)
+            self.assertIn('<p class="try-hint">A bakery asks Nell for her price. Her AI reads her'
+                          " notes and gives last year's. On a ten day job she loses 600 euros."
+                          ' Click the first question. Then click why.</p>', html)
             self.assertIn("The answers are a recording of the real AI on a Mac."
                           " Nothing you type is sent.", html)
             self.assertIn('href="https://github.com/ambujone/onebadmemory#start-it"', html)
@@ -390,6 +394,31 @@ class BuildTest(unittest.TestCase):
                                  self.read(os.path.join(page, name)), name)
             self.assertTrue(os.path.isfile(os.path.join(out, "try.css")))
             self.assertTrue(os.path.isfile(os.path.join(out, ".nojekyll")))
+
+    def test_the_cost_section_stands_after_the_recording_note(self):
+        with tempfile.TemporaryDirectory() as out:
+            replay.build(out)
+            with open(os.path.join(out, "index.html"), encoding="utf-8") as f:
+                html = f.read()
+        note_at = html.index('<p class="recording-note">')
+        note_end = html.index("</p>", note_at) + len("</p>")
+        cost_at = html.index('<section class="cost">')
+        self.assertEqual(html[note_end:cost_at], "\n")
+        self.assertNotIn("Use it with your own notes", html)
+        self.assertIn('<a href="https://www.cbc.ca/amp/1.7116416">Air Canada had to pay a'
+                      " customer</a>", html)
+        self.assertIn('<a href="https://github.com/ambujone/frugl">frugl</a>', html)
+        self.assertIn('<a href="https://github.com/ambujone/onebadmemory#start-it">Try it with'
+                      " your own notes</a>", html)
+        self.assertIn("<h2>What does your AI tell your customers?</h2>", html)
+        self.assertIn("In 2024 <a href=\"https://www.cbc.ca/amp/1.7116416\">Air Canada had to pay"
+                      " a customer</a> because its chatbot gave him the wrong refund rule. The"
+                      " tribunal said the airline is responsible for what its chatbot says.", html)
+        self.assertIn("Your AI may read price lists, policies and offers. When one of them is out"
+                      " of date you can find the one behind a wrong answer, pull it out and ask"
+                      " again before the offer goes out.", html)
+        self.assertIn("Free and open source. Today it reads a folder of text notes and does not"
+                      " connect to a chatbot. It runs on your own computer with", html)
 
     def test_the_extra_look_stays_out_of_the_program_page(self):
         with open(os.path.join(ROOT, "onebadmemory", "page", "look.css"),
