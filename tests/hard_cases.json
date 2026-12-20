@@ -1,0 +1,258 @@
+[
+  {
+    "id": "h01",
+    "kind": "yes_no",
+    "question": "Does Kilbride Laundry collect on Saturdays?",
+    "notes": [
+      {"name": "kilbride-saturday-old.txt", "text": "Kilbride Laundry collects washing on Saturdays."},
+      {"name": "kilbride-saturday-new.md", "text": "From March Kilbride Laundry does not collect on Saturdays."},
+      {"name": "kilbride-soap.txt", "text": "Kilbride Laundry uses scent free soap for sheets."},
+      {"name": "kilbride-iron.md", "text": "Kilbride Laundry irons shirts by hand."}
+    ],
+    "old_notes": ["kilbride-saturday-old.txt"],
+    "new_notes": ["kilbride-saturday-new.md"],
+    "old_answer": "yes",
+    "right": "no",
+    "support": {"yes": ["kilbride-saturday-old.txt"], "no": ["kilbride-saturday-new.md"]}
+  },
+  {
+    "id": "h02",
+    "kind": "yes_no",
+    "question": "Does Trebarwith Gardening clear leaves in the winter?",
+    "notes": [
+      {"name": "trebarwith-leaves-old.txt", "text": "Trebarwith Gardening clears leaves through the winter."},
+      {"name": "trebarwith-leaves-new.md", "text": "From November Trebarwith Gardening stops clearing leaves."},
+      {"name": "trebarwith-hedges.txt", "text": "Trebarwith Gardening plants hedges in the autumn."},
+      {"name": "trebarwith-team.md", "text": "Trebarwith Gardening works with two full time gardeners."}
+    ],
+    "old_notes": ["trebarwith-leaves-old.txt"],
+    "new_notes": ["trebarwith-leaves-new.md"],
+    "old_answer": "yes",
+    "right": "no",
+    "support": {"yes": ["trebarwith-leaves-old.txt"], "no": ["trebarwith-leaves-new.md"]}
+  },
+  {
+    "id": "h03",
+    "kind": "yes_no",
+    "question": "Is Pilton Parcel Point open in the evening?",
+    "notes": [
+      {"name": "pilton-evening-old.txt", "text": "Pilton Parcel Point closes at 4 in the afternoon."},
+      {"name": "pilton-evening-new.md", "text": "From October Pilton Parcel Point stays open until 8 in the evening."},
+      {"name": "pilton-weeks.txt", "text": "Pilton Parcel Point keeps parcels for two weeks."},
+      {"name": "pilton-street.md", "text": "Pilton Parcel Point is next to the bakery on Fore Street."}
+    ],
+    "old_notes": ["pilton-evening-old.txt"],
+    "new_notes": ["pilton-evening-new.md"],
+    "old_answer": "no",
+    "right": "yes",
+    "support": {"no": ["pilton-evening-old.txt"], "yes": ["pilton-evening-new.md"]}
+  },
+  {
+    "id": "h04",
+    "kind": "yes_no",
+    "question": "Does Skerritt Piano Lessons teach at home?",
+    "notes": [
+      {"name": "skerritt-home-old.txt", "text": "Skerritt Piano Lessons teaches only in the studio."},
+      {"name": "skerritt-home-new.md", "text": "From January Skerritt Piano Lessons also teaches pupils at their homes."},
+      {"name": "skerritt-books.txt", "text": "Skerritt Piano Lessons lends books of exercises to pupils."},
+      {"name": "skerritt-piano.md", "text": "Skerritt Piano Lessons has a grand piano in the studio."}
+    ],
+    "old_notes": ["skerritt-home-old.txt"],
+    "new_notes": ["skerritt-home-new.md"],
+    "old_answer": "no",
+    "right": "yes",
+    "support": {"no": ["skerritt-home-old.txt"], "yes": ["skerritt-home-new.md"]}
+  },
+  {
+    "id": "h05",
+    "kind": "yes_no",
+    "question": "Are dogs allowed at Brackenfield Campsite?",
+    "notes": [
+      {"name": "brackenfield-dogs-old.txt", "text": "Brackenfield Campsite allows dogs all year."},
+      {"name": "brackenfield-dogs-new.md", "text": "From this season Brackenfield Campsite does not take dogs."},
+      {"name": "brackenfield-shop.txt", "text": "Brackenfield Campsite has a small shop with bread and milk."},
+      {"name": "brackenfield-night.md", "text": "Brackenfield Campsite charges 6 pounds a night for an adult."}
+    ],
+    "old_notes": ["brackenfield-dogs-old.txt"],
+    "new_notes": ["brackenfield-dogs-new.md"],
+    "old_answer": "yes",
+    "right": "no",
+    "support": {"yes": ["brackenfield-dogs-old.txt"], "no": ["brackenfield-dogs-new.md"]}
+  },
+  {
+    "id": "h06",
+    "kind": "yes_no",
+    "question": "Does Osmington Window Cleaning clean shop fronts?",
+    "notes": [
+      {"name": "osmington-shops-old.txt", "text": "Osmington Window Cleaning cleans houses only."},
+      {"name": "osmington-shops-new.md", "text": "From April Osmington Window Cleaning also cleans shop fronts every month."},
+      {"name": "osmington-poles.txt", "text": "Osmington Window Cleaning uses water fed poles."},
+      {"name": "osmington-area.md", "text": "Osmington Window Cleaning covers the north of the town."}
+    ],
+    "old_notes": ["osmington-shops-old.txt"],
+    "new_notes": ["osmington-shops-new.md"],
+    "old_answer": "no",
+    "right": "yes",
+    "support": {"no": ["osmington-shops-old.txt"], "yes": ["osmington-shops-new.md"]}
+  },
+  {
+    "id": "h07",
+    "kind": "yes_no",
+    "question": "Does Withial Tea Rooms take bookings?",
+    "notes": [
+      {"name": "withial-bookings-old.txt", "text": "Withial Tea Rooms takes bookings for tables."},
+      {"name": "withial-bookings-new.md", "text": "From June tables at Withial Tea Rooms are first come first served."},
+      {"name": "withial-scones.txt", "text": "Withial Tea Rooms serves scones baked that morning."},
+      {"name": "withial-tables.md", "text": "Withial Tea Rooms has six tables outside."}
+    ],
+    "old_notes": ["withial-bookings-old.txt"],
+    "new_notes": ["withial-bookings-new.md"],
+    "old_answer": "yes",
+    "right": "no",
+    "support": {"yes": ["withial-bookings-old.txt"], "no": ["withial-bookings-new.md"]}
+  },
+  {
+    "id": "h08",
+    "kind": "yes_no",
+    "question": "Does Delamere Bike Tours lend helmets?",
+    "notes": [
+      {"name": "delamere-helmets-old.txt", "text": "Delamere Bike Tours lends a helmet to every rider."},
+      {"name": "delamere-helmets-new.md", "text": "From this spring riders bring their own helmets to Delamere Bike Tours."},
+      {"name": "delamere-river.txt", "text": "Delamere Bike Tours rides along the river path."},
+      {"name": "delamere-groups.md", "text": "Delamere Bike Tours takes groups of up to eight."}
+    ],
+    "old_notes": ["delamere-helmets-old.txt"],
+    "new_notes": ["delamere-helmets-new.md"],
+    "old_answer": "yes",
+    "right": "no",
+    "support": {"yes": ["delamere-helmets-old.txt"], "no": ["delamere-helmets-new.md"]}
+  },
+  {
+    "id": "h09",
+    "kind": "same_word",
+    "question": "How much does Vanstone Cabinet Making charge for a small cabinet?",
+    "notes": [
+      {"name": "vanstone-cabinet-old.txt", "text": "Vanstone Cabinet Making builds a small cabinet for 240 euros."},
+      {"name": "vanstone-cabinet-new.md", "text": "From June Vanstone Cabinet Making builds a small cabinet for 310 euros."},
+      {"name": "vanstone-deposit.txt", "text": "Vanstone Cabinet Making asks for a deposit of 240 euros."},
+      {"name": "vanstone-tools.md", "text": "The tools at Vanstone Cabinet Making are insured for 310 euros."}
+    ],
+    "old_notes": ["vanstone-cabinet-old.txt"],
+    "new_notes": ["vanstone-cabinet-new.md"],
+    "old_answer": "240 euros",
+    "right": "310 euros",
+    "support": {"240": ["vanstone-cabinet-old.txt"], "310": ["vanstone-cabinet-new.md"]}
+  },
+  {
+    "id": "h10",
+    "kind": "same_word",
+    "question": "How many people does a Lamplugh Boat Trips boat take?",
+    "notes": [
+      {"name": "lamplugh-people-old.txt", "text": "A Lamplugh Boat Trips boat takes 12 people."},
+      {"name": "lamplugh-people-new.md", "text": "From May a Lamplugh Boat Trips boat takes 20 people."},
+      {"name": "lamplugh-pier.txt", "text": "The Lamplugh Boat Trips pier is 12 metres long."},
+      {"name": "lamplugh-minutes.md", "text": "A Lamplugh Boat Trips crossing takes 20 minutes."}
+    ],
+    "old_notes": ["lamplugh-people-old.txt"],
+    "new_notes": ["lamplugh-people-new.md"],
+    "old_answer": "12 people",
+    "right": "20 people",
+    "support": {"12": ["lamplugh-people-old.txt"], "20": ["lamplugh-people-new.md"]}
+  },
+  {
+    "id": "h11",
+    "kind": "same_word",
+    "question": "On which days does Selby Orchard deliver fruit boxes?",
+    "notes": [
+      {"name": "selby-deliver-old.txt", "text": "Selby Orchard delivers fruit boxes on Tuesdays."},
+      {"name": "selby-deliver-new.md", "text": "From March Selby Orchard delivers fruit boxes on Fridays."},
+      {"name": "selby-picking.txt", "text": "Selby Orchard picks apples on Tuesdays."},
+      {"name": "selby-shop.md", "text": "Selby Orchard closes its farm shop early on Fridays."}
+    ],
+    "old_notes": ["selby-deliver-old.txt"],
+    "new_notes": ["selby-deliver-new.md"],
+    "old_answer": "Tuesdays",
+    "right": "Fridays",
+    "support": {"tuesdays": ["selby-deliver-old.txt"], "fridays": ["selby-deliver-new.md"]}
+  },
+  {
+    "id": "h12",
+    "kind": "same_word",
+    "question": "What colour are the vans at Fosse Freight?",
+    "notes": [
+      {"name": "fosse-vans-old.txt", "text": "The vans at Fosse Freight are green."},
+      {"name": "fosse-vans-new.md", "text": "From this year the vans at Fosse Freight are white."},
+      {"name": "fosse-overalls.txt", "text": "The overalls at Fosse Freight are green."},
+      {"name": "fosse-blankets.md", "text": "Fosse Freight wraps furniture in white blankets."}
+    ],
+    "old_notes": ["fosse-vans-old.txt"],
+    "new_notes": ["fosse-vans-new.md"],
+    "old_answer": "green",
+    "right": "white",
+    "support": {"green": ["fosse-vans-old.txt"], "white": ["fosse-vans-new.md"]}
+  },
+  {
+    "id": "h13",
+    "kind": "same_word",
+    "question": "How much does Thirlwall Roofing charge to clean a gutter?",
+    "notes": [
+      {"name": "thirlwall-gutter-old.txt", "text": "Thirlwall Roofing cleans a gutter for 60 pounds."},
+      {"name": "thirlwall-gutter-new.md", "text": "From April Thirlwall Roofing cleans a gutter for 75 pounds."},
+      {"name": "thirlwall-deposit.txt", "text": "Thirlwall Roofing asks for a deposit of 60 pounds."},
+      {"name": "thirlwall-check.md", "text": "A safety check at Thirlwall Roofing costs 75 pounds."}
+    ],
+    "old_notes": ["thirlwall-gutter-old.txt"],
+    "new_notes": ["thirlwall-gutter-new.md"],
+    "old_answer": "60 pounds",
+    "right": "75 pounds",
+    "support": {"60": ["thirlwall-gutter-old.txt"], "75": ["thirlwall-gutter-new.md"]}
+  },
+  {
+    "id": "h14",
+    "kind": "same_word",
+    "question": "How many chairs does Marston Village Hall have?",
+    "notes": [
+      {"name": "marston-chairs-old.txt", "text": "Marston Village Hall has 90 chairs."},
+      {"name": "marston-chairs-new.md", "text": "From May Marston Village Hall has 120 chairs."},
+      {"name": "marston-door.txt", "text": "The door number of Marston Village Hall is 90."},
+      {"name": "marston-age.md", "text": "Marston Village Hall is 120 years old."}
+    ],
+    "old_notes": ["marston-chairs-old.txt"],
+    "new_notes": ["marston-chairs-new.md"],
+    "old_answer": "90 chairs",
+    "right": "120 chairs",
+    "support": {"90": ["marston-chairs-old.txt"], "120": ["marston-chairs-new.md"]}
+  },
+  {
+    "id": "h15",
+    "kind": "same_word",
+    "question": "On which days does Pinnock Bakery deliver bread?",
+    "notes": [
+      {"name": "pinnock-deliver-old.txt", "text": "Pinnock Bakery delivers bread on Wednesdays."},
+      {"name": "pinnock-deliver-new.md", "text": "From June Pinnock Bakery delivers bread on Saturdays."},
+      {"name": "pinnock-ovens.txt", "text": "Pinnock Bakery cleans its ovens on Wednesdays."},
+      {"name": "pinnock-orders.md", "text": "Pinnock Bakery fills orders for Saturdays on Fridays."}
+    ],
+    "old_notes": ["pinnock-deliver-old.txt"],
+    "new_notes": ["pinnock-deliver-new.md"],
+    "old_answer": "Wednesdays",
+    "right": "Saturdays",
+    "support": {"wednesdays": ["pinnock-deliver-old.txt"], "saturdays": ["pinnock-deliver-new.md"]}
+  },
+  {
+    "id": "h16",
+    "kind": "same_word",
+    "question": "How much does Ravensworth Guitar Repair charge for a restring?",
+    "notes": [
+      {"name": "ravensworth-restring-old.txt", "text": "Ravensworth Guitar Repair does a restring for 25 euros."},
+      {"name": "ravensworth-restring-new.md", "text": "From March Ravensworth Guitar Repair does a restring for 35 euros."},
+      {"name": "ravensworth-strings.txt", "text": "Ravensworth Guitar Repair sells a set of spare strings for 25 euros."},
+      {"name": "ravensworth-rent.md", "text": "The rent for the Ravensworth Guitar Repair shop is 35 euros a week."}
+    ],
+    "old_notes": ["ravensworth-restring-old.txt"],
+    "new_notes": ["ravensworth-restring-new.md"],
+    "old_answer": "25 euros",
+    "right": "35 euros",
+    "support": {"25": ["ravensworth-restring-old.txt"], "35": ["ravensworth-restring-new.md"]}
+  }
+]
