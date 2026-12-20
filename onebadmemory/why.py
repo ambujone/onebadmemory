@@ -1,9 +1,10 @@
 """The test that finds which note made the answer, and the verdict."""
 
-from .notes import words
+from .notes import all_words, words
 
 LIMIT = 12
 UNKNOWN = "i do not know"
+TURNS = ("and", "or", "but", "no", "not", "except", "until", "to")
 
 
 class Failed(Exception):
@@ -61,10 +62,10 @@ def same_answer(a, b):
 
 
 def answer_changed(a, b):
-    """True when the two answers are different facts. An answer that only lost
-    or gained words at the end is the same fact, unless the next word starts
-    with a digit: that is another number."""
-    wa, wb = words(a), words(b)
+    """True when the two answers are different facts. All words count, filler
+    words too. An answer that only lost or gained words at the end is the same
+    fact, unless the next word starts with a digit or turns it around."""
+    wa, wb = all_words(a), all_words(b)
     if not wa or not wb:
         return True
     short, longer = (wa, wb) if len(wa) <= len(wb) else (wb, wa)
@@ -72,7 +73,8 @@ def answer_changed(a, b):
         return True
     if len(short) == len(longer):
         return False
-    return longer[len(short)][0].isdigit()
+    next_word = longer[len(short)]
+    return next_word[0].isdigit() or next_word in TURNS
 
 
 def fact(answer, question):

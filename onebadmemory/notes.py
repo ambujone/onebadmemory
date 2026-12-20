@@ -21,8 +21,12 @@ whom why will with would you your yours yourself yourselves
 """.split())
 
 
+def all_words(text):
+    return re.findall(r"[^\W_]+", text.lower())
+
+
 def words(text):
-    return [w for w in re.findall(r"[^\W_]+", text.lower()) if w not in STOP]
+    return [w for w in all_words(text) if w not in STOP]
 
 
 def pick(notes, question, limit=PICK_LIMIT):
