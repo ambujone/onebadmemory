@@ -26,5 +26,6 @@ The spec and the steps were written first, with another AI assistant. The code i
 | Tests on GitHub | 2026-12-20 | The tests run on Linux and on a Mac with Python 3.9 and 3.13 | Nothing |
 | Measured again | 2026-12-20 | The 24, the 16 and the 12 cases run once on the final code, started by the assistant and not by Nexus. The README with the new numbers | Nothing |
 | Fast start | 2026-12-20 | The app starts without looking up the name of the computer | The tests on the Macs at GitHub showed a start of more than 30 seconds |
+| Business | 2026-12-20 | The try-it page says what a wrong answer costs a business | The page told a nice story but did not say what is in it for a business |
 
 Some steps ran in parallel in separate sessions, all through Fireworks Nexus. The other AI assistant joined the branches, solved the merge conflicts and changed one test line (commit 1a88402). The runs with the real model on 2026-12-20 were also started by the other AI assistant and it joined the branches of that day, made the new picture, corrected four sentences in the README and in this file and set the Linux version for the tests on GitHub.
