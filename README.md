@@ -1,8 +1,8 @@
 # onebadmemory
 
-**[Try it in your browser](https://ambujone.github.io/onebadmemory/)**. No install, it plays back real recorded answers.
-
 One bad memory made my AI lie.
+
+**[Try it in your browser](https://ambujone.github.io/onebadmemory/)**. Nothing to install. It plays back real recorded answers.
 
 Ask your notes a question and a small AI answers. An old note can make it lie. This page shows which note did it. Pull it out and ask again. Nothing leaves your computer.
 
@@ -44,18 +44,18 @@ The demo is fifteen notes of Nell Ashby, a made-up designer. Her Quernby Bakery 
 
 It finds the note by asking the question again without each note and measuring how much less sure the AI is about its answer. The note where it gets much less sure is the one the answer hangs on.
 
-I tried 24 made-up cases on an Apple M4 Mac with 16 GB, Qwen/Qwen3-1.7B and frugl 0.5.10.
+This was measured with 24 made-up cases on an Apple M4 Mac with 16 GB, Qwen/Qwen3-1.7B and frugl 0.5.10.
 
-| What I tried | How often it worked | What it means |
+| What was tried | How often it worked | What it means |
 |---|---|---|
 | One note turned red. | It was right in all 17 cases. | It was the source. |
-| A wrong note was marked. | It was wrong in 1 of 29 marked notes. | The fact matched by accident. This is fixed since December 20: with the same recorded answers only the right note is marked now. |
+| A wrong note was marked. | It was wrong in 1 of 29 marked notes. | Without that note the AI said "18" and not "18 pounds" and the app took that for a new answer. Fixed on December 20: with the same recorded answers only the right note is marked. |
 | Old and new note. | The old answer in 10 of 10 and the right one after the pull in 9 of 10. | The pull let the AI find the new answer. |
 | An old note only. | The old answer in 5 of 5 and the right one after the pull in 0 of 5. | No other note had the right answer. |
 
-Then I tried 16 harder cases on the same Mac and model. They were written so that a plain search has trouble: the answer is only yes or no, or the same number is in another note too. Three cases could not be counted because the answer held none of the two answer words or both. Every case is in [results-hard.md](results-hard.md).
+Then came 16 harder cases on the same Mac and model. They were written so that a plain search has trouble: the answer is only yes or no, or the same number is in another note too. Three cases could not be counted because the answer held none of the two answer words or both. Every case is in [results-hard.md](results-hard.md).
 
-| What I tried | How often it worked |
+| What was tried | How often it worked |
 |---|---|
 | Harder cases | 16, of which 13 could be counted |
 | This app found the source | 11 of 13 |
