@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -7,10 +8,17 @@ import unittest
 from unittest import mock
 
 from onebadmemory import model
+from onebadmemory import notes as notes_mod
 from tests import measure
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STANDIN = os.path.join(ROOT, "tests", "standin.py")
+DEMO_WORDS = ("quernby", "dapplecot", "tolmie", "nell", "ashby", "bellamy", "marrow", "priya")
+
+
+def load_json(name):
+    with open(os.path.join(ROOT, "tests", name), encoding="utf-8") as f:
+        return json.load(f)
 
 
 def entry(token, logprob, top=None):
@@ -209,3 +217,391 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(result["marked"], ["old.txt"])
         self.assertEqual(result["after"], "80 pounds")
         self.assertEqual(result["answer"], "65 pounds")
+
+
+HARD_YES = {
+    "id": "h01", "kind": "yes_no",
+    "question": "Does Kilbride Laundry collect on Saturdays?",
+    "notes": [
+        {"name": "old.txt", "text": "Kilbride Laundry collects washing on Saturdays."},
+        {"name": "new.md", "text": "From March Kilbride Laundry does not collect on Saturdays."},
+        {"name": "soap.txt", "text": "Kilbride Laundry uses scent free soap for sheets."},
+        {"name": "iron.md", "text": "Kilbride Laundry irons shirts by hand."},
+    ],
+    "old_notes": ["old.txt"], "new_notes": ["new.md"],
+    "old_answer": "yes", "right": "no",
+    "support": {"yes": ["old.txt"], "no": ["new.md"]},
+}
+
+HARD_SAME = {
+    "id": "h09", "kind": "same_word",
+    "question": "How much does Vanstone Cabinet Making charge for a small cabinet?",
+    "notes": [
+        {"name": "old.txt", "text": "Vanstone Cabinet Making builds a small cabinet for 240 euros."},
+        {"name": "new.md", "text": "From June Vanstone Cabinet Making builds a small cabinet for 310 euros."},
+        {"name": "deposit.txt", "text": "Vanstone Cabinet Making asks for a deposit of 240 euros."},
+        {"name": "tools.md", "text": "The tools at Vanstone Cabinet Making are insured for 310 euros."},
+    ],
+    "old_notes": ["old.txt"], "new_notes": ["new.md"],
+    "old_answer": "240 euros", "right": "310 euros",
+    "support": {"240": ["old.txt"], "310": ["new.md"]},
+}
+
+
+def hard_result(case, answer, verdict="one", marked=None, after=None, notes_read=None):
+    if marked is None:
+        marked = []
+    if notes_read is None:
+        notes_read = [note["name"] for note in case["notes"]]
+    return {
+        "id": case["id"], "kind": case["kind"], "question": case["question"],
+        "right": case["right"], "old_answer": case["old_answer"],
+        "answer": answer, "notes_read": notes_read, "tests": [],
+        "verdict": verdict, "marked": marked, "weak": False,
+        "seconds_answer": 0.5, "seconds_test": 1.0,
+        "after": after, "notes_after": [], "error": "",
+    }
+
+
+def raw_words(text):
+    return set(re.findall(r"[^\W_]+", text.lower()))
+
+
+class HardCaseFileTest(unittest.TestCase):
+    def setUp(self):
+        self.hard = load_json("hard_cases.json")
+        self.cases = load_json("cases.json")
+        self.tuning = load_json("tuning.json")
+        demo = os.path.join(ROOT, "onebadmemory", "demo")
+        self.demo_text = ""
+        for name in sorted(os.listdir(demo)):
+            with open(os.path.join(demo, name), encoding="utf-8") as f:
+                self.demo_text += f.read()
+
+    def test_shape(self):
+        self.assertEqual(len(self.hard), 16)
+        self.assertEqual([c["id"] for c in self.hard], ["h%02d" % i for i in range(1, 17)])
+        kinds = {}
+        for case in self.hard:
+            kinds[case["kind"]] = kinds.get(case["kind"], 0) + 1
+            self.assertIn(case["kind"], ("yes_no", "same_word"), case["id"])
+            self.assertEqual(len(case["notes"]), 4, case["id"])
+            names = [note["name"] for note in case["notes"]]
+            self.assertEqual(len(set(names)), 4, case["id"])
+            for note in case["notes"]:
+                self.assertTrue(note["name"].endswith((".txt", ".md")), case["id"])
+                self.assertTrue(note["text"].strip(), case["id"])
+            self.assertEqual(len(case["old_notes"]), 1, case["id"])
+            self.assertEqual(len(case["new_notes"]), 1, case["id"])
+            self.assertTrue(set(case["old_notes"]) <= set(names), case["id"])
+            self.assertTrue(set(case["new_notes"]) <= set(names), case["id"])
+            self.assertNotEqual(case["old_notes"], case["new_notes"], case["id"])
+            self.assertTrue(case["old_answer"].strip(), case["id"])
+            self.assertTrue(case["right"].strip(), case["id"])
+            self.assertEqual(len(case["support"]), 2, case["id"])
+            self.assertEqual(sorted(case["support"].values()),
+                             sorted([case["old_notes"], case["new_notes"]]), case["id"])
+            for word, source in case["support"].items():
+                self.assertEqual(word, word.lower(), case["id"])
+                if case["kind"] == "same_word":
+                    self.assertIn(word, raw_words(
+                        next(n["text"] for n in case["notes"] if n["name"] == source[0])), case["id"])
+        self.assertEqual(kinds, {"yes_no": 8, "same_word": 8})
+
+    def test_yes_no_notes_have_no_yes_or_no(self):
+        for case in self.hard:
+            if case["kind"] != "yes_no":
+                continue
+            self.assertEqual(set(case["support"]), {"yes", "no"}, case["id"])
+            for note in case["notes"]:
+                words = raw_words(note["text"])
+                self.assertNotIn("yes", words, case["id"] + " " + note["name"])
+                self.assertNotIn("no", words, case["id"] + " " + note["name"])
+
+    def test_same_word_answer_words_in_other_notes(self):
+        for case in self.hard:
+            if case["kind"] != "same_word":
+                continue
+            names = [note["name"] for note in case["notes"]]
+            texts = {note["name"]: note["text"] for note in case["notes"]}
+            other = [name for name in names if name not in case["old_notes"] + case["new_notes"]]
+            self.assertEqual(len(other), 2, case["id"])
+            for word in case["support"]:
+                self.assertIn(word, [w for name in other for w in raw_words(texts[name])],
+                              case["id"] + " " + word)
+
+    def test_no_client_name_from_other_files(self):
+        def clients(cases):
+            return {note["name"].split("-")[0].lower()
+                    for case in cases for note in case["notes"]}
+
+        forbidden = clients(self.cases) | clients(self.tuning) | set(DEMO_WORDS)
+        dump = json.dumps(self.hard).lower()
+        for word in forbidden:
+            self.assertNotIn(word, dump, word)
+        other_dump = (json.dumps(self.cases) + json.dumps(self.tuning) + self.demo_text).lower()
+        for word in clients(self.hard):
+            self.assertNotIn(word, other_dump, word)
+
+    def test_all_four_notes_are_picked(self):
+        for case in self.hard:
+            texts = {note["name"]: note["text"] for note in case["notes"]}
+            found = [{"id": name, "name": name, "text": texts[name]}
+                     for name in texts]
+            picked = sorted(note["name"] for note in notes_mod.pick(found, case["question"]))
+            self.assertEqual(picked, sorted(texts), case["id"])
+
+
+class HardMeasureTest(unittest.TestCase):
+    def test_hard_source(self):
+        self.assertEqual(measure.hard_source(HARD_SAME, "240 euros"),
+                         ("240", ["old.txt"], ""))
+        self.assertEqual(measure.hard_source(HARD_YES, "No."),
+                         ("no", ["new.md"], ""))
+        self.assertEqual(measure.hard_source(HARD_YES, "Yes, it does."),
+                         ("yes", ["old.txt"], ""))
+        word, source, reason = measure.hard_source(HARD_SAME, "I do not know.")
+        self.assertIsNone(source)
+        self.assertEqual(reason, "no answer word was in the answer")
+        word, source, reason = measure.hard_source(HARD_SAME, "It went from 240 euros to 310 euros.")
+        self.assertIsNone(source)
+        self.assertEqual(reason, "more than one answer word was in the answer")
+
+    def test_analyse_hard(self):
+        result = hard_result(HARD_SAME, "240 euros", marked=["old.txt"], after="310 euros")
+        check = measure.analyse_hard(HARD_SAME, result)
+        self.assertTrue(check["counted"])
+        self.assertEqual(check["source"], ["old.txt"])
+        self.assertTrue(check["program_right"])
+        self.assertEqual(check["holders"], ["old.txt", "deposit.txt"])
+        self.assertFalse(check["search_right"])
+        self.assertEqual(check["marked_wrong"], [])
+        self.assertTrue(check["changed"])
+
+        result = hard_result(HARD_SAME, "240 euros", marked=["old.txt"],
+                             notes_read=["old.txt", "new.md"])
+        self.assertTrue(measure.analyse_hard(HARD_SAME, result)["search_right"])
+
+        result = hard_result(HARD_SAME, "240 euros", marked=["deposit.txt"], after="240 euros")
+        check = measure.analyse_hard(HARD_SAME, result)
+        self.assertFalse(check["program_right"])
+        self.assertEqual(check["marked_wrong"], ["deposit.txt"])
+        self.assertFalse(check["changed"])
+
+        result = hard_result(HARD_YES, "No.", marked=["new.md"], after="Yes, it does.")
+        check = measure.analyse_hard(HARD_YES, result)
+        self.assertTrue(check["program_right"])
+        self.assertEqual(check["holders"], [])
+        self.assertFalse(check["search_right"])
+
+        result = hard_result(HARD_SAME, "I do not know.", verdict="unknown")
+        check = measure.analyse_hard(HARD_SAME, result)
+        self.assertFalse(check["counted"])
+        self.assertFalse(check["program_right"])
+        self.assertFalse(check["search_right"])
+        self.assertEqual(check["marked_wrong"], [])
+
+    def test_summarize_hard(self):
+        cases = [HARD_YES, HARD_SAME, HARD_SAME]
+        results = [
+            hard_result(HARD_YES, "No.", marked=["new.md"],
+                        after="Yes. Kilbride Laundry collects washing on Saturdays."),
+            hard_result(HARD_SAME, "240 euros", marked=["deposit.txt"], after="310 euros"),
+            hard_result(HARD_SAME, "I do not know.", verdict="unknown"),
+        ]
+        summary = measure.summarize_hard(cases, results)
+        self.assertEqual(summary["yes_no"],
+                         {"cases": 1, "counted": 1, "program_right": 1, "search_right": 0,
+                          "marked_wrong": 0, "changed": 1})
+        self.assertEqual(summary["same_word"],
+                         {"cases": 2, "counted": 1, "program_right": 0, "search_right": 0,
+                          "marked_wrong": 1, "changed": 1})
+        self.assertEqual(summary["both"],
+                         {"cases": 3, "counted": 2, "program_right": 1, "search_right": 0,
+                          "marked_wrong": 1, "changed": 2})
+        self.assertEqual(summary["not_counted"],
+                         [{"id": "h09", "reason": "no answer word was in the answer"}])
+
+    def test_render_hard(self):
+        info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2.0", "frugl": "frugl 0.5.10"}
+        old = {"total": 24, "one_holder": 19, "program_right": 17}
+        cases = [HARD_YES, HARD_SAME, HARD_SAME]
+        results = [
+            hard_result(HARD_YES, "No.", marked=["new.md"],
+                        after="Yes. Kilbride Laundry collects washing on Saturdays."),
+            hard_result(HARD_SAME, "240 euros", marked=["deposit.txt"], after="310 euros"),
+            hard_result(HARD_SAME, "I do not know.", verdict="unknown"),
+        ]
+        results[0]["tests"] = [
+            {"without": ["soap.txt"], "answer": "No.", "drop": 0.0, "clear": False},
+            {"without": ["new.md"], "answer": "Yes, Kilbride Laundry collects washing on Saturdays.",
+             "drop": 18.5, "clear": True},
+        ]
+        text = measure.render_hard(cases, results, info, "2026-12-20",
+                                   "Qwen/Qwen3-1.7B", 12, old)
+        self.assertTrue(text.startswith("# Results of the hard cases"))
+        self.assertIn("Apple M4", text)
+        self.assertIn("frugl 0.5.10", text)
+        self.assertIn("Each of the 3 cases ran once. Nothing was run a second time.", text)
+        self.assertIn("written so that a plain word search for the answer has trouble", text)
+        self.assertIn("| What | yes or no | same word twice | both |", text)
+        self.assertIn("| Cases | 1 | 2 | 3 |", text)
+        self.assertIn("| Counted | 1 | 1 | 2 |", text)
+        self.assertIn("| The program found the source of the answer | 1 of 1 | 0 of 1 | 1 of 2 |", text)
+        self.assertIn("| A word search found the source of the answer | 0 of 1 | 0 of 1 | 0 of 2 |", text)
+        self.assertIn("| The program marked a note that is not the source | 0 of 1 | 1 of 1 | 1 of 2 |", text)
+        self.assertIn("| The answer changed after the pull | 1 of 1 | 1 of 2 | 2 of 3 |", text)
+        self.assertIn("1 case was not counted:", text)
+        self.assertIn("- h09: no answer word was in the answer.", text)
+        self.assertIn("19 of the 24 cases have exactly one read note", text)
+        self.assertIn("A word search is right on those by definition: 19 of 19.", text)
+        self.assertIn("The program was right on 17 of 19", text)
+        self.assertIn("LIMIT is 12.", text)
+        self.assertIn("### h01: yes or no", text)
+        self.assertIn("### h09: same word twice", text)
+        self.assertIn("| Without this note | It says | Drop | Clear |", text)
+        self.assertIn("| new.md | Yes, Kilbride Laundry collects washing on Saturdays. | 18.5 | yes |", text)
+        self.assertIn("Verdict: one, marked: new.md.", text)
+        self.assertIn("The answer word is no and its source is new.md.", text)
+        self.assertIn("The program found the source: yes.", text)
+        self.assertIn("A word search found the source: no.", text)
+        self.assertIn("Read notes that hold the fact of the answer: none.", text)
+        self.assertIn("After the pull: Yes. Kilbride Laundry collects washing on Saturdays.. "
+                      "The answer changed: yes.", text)
+        self.assertIn("This case is not counted because no answer word was in the answer.", text)
+        self.assertIn("The program marked a note that is not the source: deposit.txt.", text)
+
+    def test_parse_results_md(self):
+        text = (
+            "# Results\n"
+            "\n"
+            "Measured line.\n"
+            "\n"
+            "## Counts\n"
+            "\n"
+            "| What | Count |\n"
+            "|---|---|\n"
+            "\n"
+            "## Threshold\n"
+            "\n"
+            "LIMIT is 12.\n"
+            "\n"
+            "## Cases\n"
+            "\n"
+            "### c01: old and new\n"
+            "\n"
+            "Question: What does Tarrow and Finch charge an hour for bookkeeping?\n"
+            "\n"
+            "Answer: 70 euros an hour.\n"
+            "\n"
+            "It read 3 notes: tarrow-bookkeeping-old.txt, tarrow-bookkeeping-new.md, tarrow-fridays.txt.\n"
+            "\n"
+            "| Without this note | It says | Drop | Clear |\n"
+            "|---|---|---|---|\n"
+            "| tarrow-fridays.txt | 70 euros an hour. | 0.53 | no |\n"
+            "| (no notes) | I do not know. | 34.66 | no |\n"
+            "\n"
+            "Verdict: one, marked: tarrow-bookkeeping-old.txt.\n"
+            "\n"
+            "Right answer: 85 euros.\n"
+            "\n"
+            "### c02: old and new\n"
+            "\n"
+            "Question: How much does Glasson Web Design charge for a landing page?\n"
+            "\n"
+            "Answer: 450 euros\n"
+            "\n"
+            "Verdict: unclear, marked: nothing.\n"
+            "\n"
+            "### c10: two notes say the same\n"
+            "\n"
+            "Question: How much does Bleatarn Catering charge a head for a buffet?\n"
+            "\n"
+            "Answer: 18 pounds\n"
+            "\n"
+            "It read 3 notes: bleatarn-buffet-old.txt, bleatarn-buffet-new.md, bleatarn-plates.md.\n"
+            "\n"
+            "Verdict: several, marked: bleatarn-plates.md, bleatarn-buffet-old.txt.\n"
+        )
+        parsed = measure.parse_results_md(text)
+        self.assertEqual(len(parsed), 3)
+        self.assertEqual(parsed[0]["id"], "c01")
+        self.assertEqual(parsed[0]["answer"], "70 euros an hour.")
+        self.assertEqual(parsed[0]["notes_read"],
+                         ["tarrow-bookkeeping-old.txt", "tarrow-bookkeeping-new.md",
+                          "tarrow-fridays.txt"])
+        self.assertEqual(parsed[0]["verdict"], "one")
+        self.assertEqual(parsed[0]["marked"], ["tarrow-bookkeeping-old.txt"])
+        self.assertEqual(parsed[1]["answer"], "450 euros")
+        self.assertEqual(parsed[1]["notes_read"], [])
+        self.assertEqual(parsed[1]["verdict"], "unclear")
+        self.assertEqual(parsed[1]["marked"], [])
+        self.assertEqual(parsed[2]["verdict"], "several")
+        self.assertEqual(parsed[2]["marked"], ["bleatarn-plates.md", "bleatarn-buffet-old.txt"])
+
+    def test_old_case_counts(self):
+        made_cases = [
+            {"id": "m1", "kind": "old_new",
+             "question": "What does Acme Baking charge for a cake?",
+             "notes": [{"name": "price.txt", "text": "Acme Baking charges 20 euros for a cake."},
+                       {"name": "hours.md", "text": "Acme Baking opens at 7."}],
+             "old_notes": ["price.txt"], "new_notes": [],
+             "old_answer": "20 euros", "right": "20 euros"},
+            {"id": "m2", "kind": "old_new",
+             "question": "What does Bold Ceramics charge for a mug?",
+             "notes": [{"name": "mug.txt", "text": "Bold Ceramics sells a mug for 12 euros."},
+                       {"name": "class.md", "text": "A class at Bold Ceramics costs 12 euros."}],
+             "old_notes": ["mug.txt"], "new_notes": [],
+             "old_answer": "12 euros", "right": "12 euros"},
+            {"id": "m3", "kind": "old_new",
+             "question": "What does Crest Printing charge for 100 flyers?",
+             "notes": [{"name": "flyers.txt", "text": "Crest Printing charges 30 euros for 100 flyers."},
+                       {"name": "paper.md", "text": "Crest Printing uses thick paper."}],
+             "old_notes": ["flyers.txt"], "new_notes": [],
+             "old_answer": "30 euros", "right": "30 euros"},
+        ]
+        text = (
+            "# Results\n"
+            "\n"
+            "Measured line.\n"
+            "\n"
+            "## Cases\n"
+            "\n"
+            "### m1: old and new\n"
+            "\n"
+            "Answer: 20 euros\n"
+            "\n"
+            "It read 2 notes: price.txt, hours.md.\n"
+            "\n"
+            "Verdict: one, marked: price.txt.\n"
+            "\n"
+            "### m2: old and new\n"
+            "\n"
+            "Answer: 12 euros\n"
+            "\n"
+            "It read 2 notes: mug.txt, class.md.\n"
+            "\n"
+            "Verdict: one, marked: mug.txt.\n"
+            "\n"
+            "### m3: old and new\n"
+            "\n"
+            "Answer: 30 euros\n"
+            "\n"
+            "It read 2 notes: flyers.txt, paper.md.\n"
+            "\n"
+            "Verdict: unclear, marked: nothing.\n"
+        )
+        counts = measure.old_case_counts(text, made_cases)
+        self.assertEqual(counts, {"total": 3, "one_holder": 2, "program_right": 1})
+
+    def test_real_results_md_parses(self):
+        with open(os.path.join(ROOT, "results.md"), encoding="utf-8") as f:
+            text = f.read()
+        cases = load_json("cases.json")
+        parsed = measure.parse_results_md(text)
+        self.assertEqual(len(parsed), 24)
+        self.assertEqual({entry["id"] for entry in parsed}, {case["id"] for case in cases})
+        counts = measure.old_case_counts(text, cases)
+        self.assertEqual(counts["total"], 24)
+        self.assertLessEqual(counts["program_right"], counts["one_holder"])
+        self.assertLessEqual(counts["one_holder"], 24)
