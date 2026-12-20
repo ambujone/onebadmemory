@@ -574,8 +574,9 @@ function buildCard(note) {
   label.hidden = true;
   li.append(label);
   li.append(el("h3", "card-name", note.name));
-  li.append(el("p", "card-text", note.text));
-  if (note.cut) li.append(el("p", "card-cut", "Only the start of this note was read."));
+  const shown = (note.before ? "...\n" : "") + note.text + (note.after ? "\n..." : "");
+  li.append(el("p", "card-text", shown));
+  if (note.cut) li.append(el("p", "card-cut", "The AI read only this part of the note."));
   const without = el("p", "without");
   without.hidden = true;
   li.append(without);
