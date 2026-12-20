@@ -95,7 +95,7 @@ The lines of the user message start at the left edge, one `- ` before each note,
 - A file over 100 KB or that is not UTF-8 is skipped. The page lists skipped files with the reason.
 - The folder is read again for each question and after each pull, so a changed note counts at once. During the test of one answer the texts stay as they were.
 - Pick with BM25 (word match) in plain Python, at most 6 notes and only notes that share a word with the question.
-- Only the first 1,200 characters of a note go into the prompt. The card then says "Only the start of this note was read."
+- A note over 1,200 characters is split at paragraphs (an empty line), and a paragraph that is too long at sentences or lines. The parts are scored with the same words as `pick()`. The best part goes into the prompt with its neighbours (following ones first) while it stays within 1,200 characters, and a heading line directly above it comes along if it fits. When no part shares a word with the question, the first 1,200 characters go in. A note of 1,200 characters or less goes in whole, byte for byte as before. The card shows the part with "..." where something is left out and says "The AI read only this part of the note."
 - The unit is one file, because a file is what you pull out.
 
 ## Files are safe
@@ -115,7 +115,7 @@ Python 3.9 standard library, `http.server`. It listens on 127.0.0.1, port 8500, 
 |---|---|---|
 | `GET /`, `/page.js`, `/look.css` | | the page |
 | `GET /api/state` | | `{folder, notes: [{id, name, size}], pulled: [{id, name}], skipped: [{name, why}], model: {name, state, line}}` with `state` one of `starting`, `ready`, `broken` |
-| `POST /api/ask` | `{question}` | `{ask, answer, notes: [{id, name, text, cut}], seconds}` |
+| `POST /api/ask` | `{question}` | `{ask, answer, notes: [{id, name, text, cut, before, after}], seconds}` |
 | `POST /api/why` | `{ask}` | one JSON per line as it happens: `{without: [id], answer, drop, clear}` for each test, `{only: [id], answer, same}` when more than one note is clear, last `{verdict, notes: [id], weak, seconds}`. `weak` is true when there were no probabilities |
 | `POST /api/pull` | `{ask, notes: [id]}` | `{pulled: [{id, name}]}` |
 | `POST /api/back` | `{notes: [id]}` | `{notes: [{id, name}]}` |

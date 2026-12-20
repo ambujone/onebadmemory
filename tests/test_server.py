@@ -599,6 +599,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(reply["notes"], [{
             "id": "rate.txt", "name": "rate.txt",
             "text": "My day rate at Quernby Bakery is 320 euros.", "cut": False,
+            "before": False, "after": False,
         }])
         sent = self.requests()
         self.assertEqual(len(sent), 1)
@@ -632,6 +633,27 @@ class ServerTest(unittest.TestCase):
         sent = self.requests()
         self.assertIn("- " + "bakery " * 171, sent[0]["messages"][1]["content"])
         self.assertNotIn("bakery " * 200, sent[0]["messages"][1]["content"])
+
+    def test_long_note_gives_the_part_that_fits_the_question(self):
+        opening = "We open at nine every morning and close at five. " * 30
+        parking = "There is a car park behind the office. " * 35
+        text = ("Opening hours\n\n" + opening + "\n\n"
+                "Rates\n\nThe payroll rate is 42 pounds an hour.\n\n"
+                "Parking\n\n" + parking + "\n")
+        self.write("long.txt", text)
+        reply = self.ask("What is the payroll rate an hour?")
+        card = reply["notes"][0]
+        self.assertIn("42 pounds an hour", card["text"])
+        self.assertIs(card["cut"], True)
+        self.assertIs(card["before"], True)
+        self.assertIs(card["after"], True)
+        sent = self.requests()
+        self.assertIn("42 pounds an hour", sent[0]["messages"][1]["content"])
+        status, data = self.post_json("/api/pull", {"ask": reply["ask"], "notes": ["long.txt"]})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["pulled"], [{"id": "pulled-out/long.txt", "name": "long.txt"}])
+        with open(os.path.join(self.folder, "pulled-out", "long.txt"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), text)
 
     def test_one_question_at_a_time(self):
         self.ctl(delay=0.4, answer="ok")

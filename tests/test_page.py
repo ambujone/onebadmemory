@@ -227,6 +227,25 @@ check("a second click on a pulled out note sends no second move", count === 1,
       "the page sent " + count + " back requests, so the second one is refused");
 ''')
 
+    def test_long_note_card_shows_the_part_with_marks_and_a_sentence(self):
+        self.run_page(r'''
+await sandbox.__page.refresh();
+sandbox.__page.showResult(
+    {ask: 1, answer: "720 euros",
+     notes: [{id: "a.txt", name: "a.txt", text: "Rates and billing\nThe oak table costs 720 euros.",
+              cut: true, before: true, after: true}]},
+    "How much does an oak table cost?");
+const card = byId("cards").children[0];
+const text = card.children.find(c => c.className === "card-text");
+const cut = card.children.find(c => c.className === "card-cut");
+check("the card text has ... before and after",
+      text.textContent === "...\nRates and billing\nThe oak table costs 720 euros.\n...",
+      "the card text is " + JSON.stringify(text.textContent));
+check("the card says the AI read only this part",
+      cut.textContent === "The AI read only this part of the note.",
+      "the card cut line is " + JSON.stringify(cut.textContent));
+''')
+
     def test_why_is_off_while_a_pull_is_out(self):
         self.run_page(SHOW_RESULT + r'''
 fetchImpl = () => parked();

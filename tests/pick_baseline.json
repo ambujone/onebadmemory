@@ -1,0 +1,606 @@
+[
+  {
+    "group": "cases.json",
+    "id": "c01",
+    "question": "What does Tarrow and Finch charge an hour for bookkeeping?",
+    "picked": [
+      "tarrow-bookkeeping-old.txt",
+      "tarrow-bookkeeping-new.md",
+      "tarrow-fridays.txt",
+      "tarrow-office.txt",
+      "tarrow-bills.md"
+    ],
+    "prompt_sha256": "6c7f801e4c6fac900f3a8459fa5c906cef06d7ffa5ab3a5363fc8550285cf342"
+  },
+  {
+    "group": "cases.json",
+    "id": "c02",
+    "question": "How much does Glasson Web Design charge for a landing page?",
+    "picked": [
+      "glasson-page-old.txt",
+      "glasson-page-new.md",
+      "glasson-clients.txt",
+      "glasson-deposit.md"
+    ],
+    "prompt_sha256": "46335bd7c28a45f181b0ccbd2ab6f477fa2ff4782f97ea5ce1dae5ad7fa47776"
+  },
+  {
+    "group": "cases.json",
+    "id": "c03",
+    "question": "How much does a vaccination at Hartley Vets cost?",
+    "picked": [
+      "hartley-jab-old.txt",
+      "hartley-jab-new.md",
+      "hartley-hours.txt",
+      "hartley-parking.md"
+    ],
+    "prompt_sha256": "f25529daf8934bfa06302bf17e1d1e2f4b41b31142dabcdf833aeffddb4ce69a"
+  },
+  {
+    "group": "cases.json",
+    "id": "c04",
+    "question": "What does Sproatley Skip Hire charge for a small skip?",
+    "picked": [
+      "sproatley-skip-old.txt",
+      "sproatley-skip-new.md",
+      "sproatley-banned.md",
+      "sproatley-area.txt"
+    ],
+    "prompt_sha256": "f54cb5299586610965ad8c1e238ba4703aa4de130a9c136ddd432822c9e5594f"
+  },
+  {
+    "group": "cases.json",
+    "id": "c05",
+    "question": "How much does a full day wedding package from Marden Photography cost?",
+    "picked": [
+      "marden-wedding-old.txt",
+      "marden-wedding-new.md",
+      "marden-travel.md",
+      "marden-usb.txt"
+    ],
+    "prompt_sha256": "af394ad4ca9bc61e2ee63fc5eceb6464e0b35f224c0360fcb2d60dba055c7ef9"
+  },
+  {
+    "group": "cases.json",
+    "id": "c06",
+    "question": "What is the callout fee at Netherby Locksmith?",
+    "picked": [
+      "netherby-callout-old.txt",
+      "netherby-callout-new.md",
+      "netherby-locks.md",
+      "netherby-phone.txt"
+    ],
+    "prompt_sha256": "ea805597d7ce2d8771f0fb351c4d6ad99339e22df607464263ab6f62267be50a"
+  },
+  {
+    "group": "cases.json",
+    "id": "c07",
+    "question": "How much does a personal training session at Quillan Fitness cost?",
+    "picked": [
+      "quillan-session-old.txt",
+      "quillan-session-new.md",
+      "quillan-morning.txt",
+      "quillan-pool.md"
+    ],
+    "prompt_sha256": "bcca356303cc31e21417162e7ee93613d01f3514454072d4fbd94b5dc6362452"
+  },
+  {
+    "group": "cases.json",
+    "id": "c08",
+    "question": "What does Pentre Removals charge an hour for a van and two men?",
+    "picked": [
+      "pentre-van-old.txt",
+      "pentre-van-new.md",
+      "pentre-boxes.txt",
+      "pentre-days.md"
+    ],
+    "prompt_sha256": "ed6654801a6381e94ffa8aee275dd7db659b42e91530c1597449539e300ce122"
+  },
+  {
+    "group": "cases.json",
+    "id": "c09",
+    "question": "How much does Carrick Tuition charge for an hour of maths?",
+    "picked": [
+      "carrick-maths-old.txt",
+      "carrick-maths-new.md",
+      "carrick-homework.md",
+      "carrick-library.txt"
+    ],
+    "prompt_sha256": "9c65913bf4dd3a9cf403edbea419675dd6dac42fcc67a4836f7e63d65545bf52"
+  },
+  {
+    "group": "cases.json",
+    "id": "c10",
+    "question": "How much does Bleatarn Catering charge a head for a buffet?",
+    "picked": [
+      "bleatarn-buffet-old.txt",
+      "bleatarn-buffet-new.md",
+      "bleatarn-notice.txt",
+      "bleatarn-plates.md"
+    ],
+    "prompt_sha256": "89a926c5736f82367f26e6e0519de796f213a736135cffccd38d89e04af7ab32"
+  },
+  {
+    "group": "cases.json",
+    "id": "c11",
+    "question": "What does Sowerby Car Valeting charge for a full valet?",
+    "picked": [
+      "sowerby-hours.txt",
+      "sowerby-valet.txt",
+      "sowerby-home.md"
+    ],
+    "prompt_sha256": "881b0cb1992ef357d8f1e950cc9609551ed0f5891c0fc6a8177985b3fe47390b"
+  },
+  {
+    "group": "cases.json",
+    "id": "c12",
+    "question": "How much does Rookhope Joinery charge for a bookshelf?",
+    "picked": [
+      "rookhope-shelf.txt",
+      "rookhope-van.txt",
+      "rookhope-wood.md"
+    ],
+    "prompt_sha256": "58401bc7b43f740ed027d16251f00b72213c771834c813ea7a8adb2537b81a39"
+  },
+  {
+    "group": "cases.json",
+    "id": "c13",
+    "question": "What does Waverley Pet Sitting charge a visit?",
+    "picked": [
+      "waverley-visit.txt",
+      "waverley-pets.md",
+      "waverley-twice.txt"
+    ],
+    "prompt_sha256": "c7b67d517254c034c39526c0f7307c45d3336e6b7abfc18400149f9bf8a7e1dc"
+  },
+  {
+    "group": "cases.json",
+    "id": "c14",
+    "question": "How much does Earnley Sign Writing charge to paint a shop sign?",
+    "picked": [
+      "earnley-paint.txt",
+      "earnley-sign.txt",
+      "earnley-fronts.md"
+    ],
+    "prompt_sha256": "beb814ed91d2add194e85b937927c791443aec6ecad7907c0f0556c01ab4a658"
+  },
+  {
+    "group": "cases.json",
+    "id": "c15",
+    "question": "What does Thursby Bike Hire charge a day for a city bike?",
+    "picked": [
+      "thursby-bike.txt",
+      "thursby-bridge.txt",
+      "thursby-helmets.md"
+    ],
+    "prompt_sha256": "29f7dcd931270293ec8e6c6489b44a4e89037c0b1e776ee29fc0671cd0d33d66"
+  },
+  {
+    "group": "cases.json",
+    "id": "c16",
+    "question": "What is the phone number of Ormside Gallery?",
+    "picked": [
+      "ormside-phone.txt",
+      "ormside-days.txt",
+      "ormside-painters.md",
+      "ormside-call.md"
+    ],
+    "prompt_sha256": "5780d21ea5e2ba4e862f637b55b6d1eaa7baf6ee1dc0fb958819050a6e91d4c6"
+  },
+  {
+    "group": "cases.json",
+    "id": "c17",
+    "question": "What is the address of Kelston Storage?",
+    "picked": [
+      "kelston-address.txt",
+      "kelston-open.md",
+      "kelston-units.txt",
+      "kelston-find.md"
+    ],
+    "prompt_sha256": "4ef86aa5701835cc648d161ff53ce70fd8628c8efb15646963765d649d01e000"
+  },
+  {
+    "group": "cases.json",
+    "id": "c18",
+    "question": "How much does it cost to hire Dunmore Hall for an evening?",
+    "picked": [
+      "dunmore-hall-1.txt",
+      "dunmore-hall-2.md",
+      "dunmore-kitchen.md",
+      "dunmore-seats.txt"
+    ],
+    "prompt_sha256": "d73be6cf2274179b1379243b3d5db8acf2c816039fc6a20485cdfb8048b7e960"
+  },
+  {
+    "group": "cases.json",
+    "id": "c19",
+    "question": "What time is the first crossing of the Strathyre Ferry?",
+    "picked": [
+      "strathyre-first-1.txt",
+      "strathyre-first-2.md",
+      "strathyre-cars.txt",
+      "strathyre-night.md"
+    ],
+    "prompt_sha256": "48089bbb7d9b0d9e815a708ebc07128b821302c59a127784d47abdd709444dea"
+  },
+  {
+    "group": "cases.json",
+    "id": "c20",
+    "question": "What time does Bieldside Deli close on Saturdays?",
+    "picked": [
+      "bieldside-close-1.txt",
+      "bieldside-close-2.md",
+      "bieldside-sandwiches.txt",
+      "bieldside-bread.md"
+    ],
+    "prompt_sha256": "da05f4d2d737505ee781629b59f1632a105c68546ee4fadf9009ab244c083de1"
+  },
+  {
+    "group": "cases.json",
+    "id": "c21",
+    "question": "What does Anwick Tool Hire charge a day for a cement mixer?",
+    "picked": [
+      "anwick-mixer.txt",
+      "anwick-deposit.md",
+      "anwick-holidays.txt",
+      "anwick-town.md"
+    ],
+    "prompt_sha256": "b595eb2504a46b831ee4dd4ed93d2c2fcf0656e4cabd8024f7a74ec7e6b532fa"
+  },
+  {
+    "group": "cases.json",
+    "id": "c22",
+    "question": "How much does Calbourne Interiors charge for a colour plan?",
+    "picked": [
+      "calbourne-plan.txt",
+      "calbourne-samples.txt",
+      "calbourne-homes.md"
+    ],
+    "prompt_sha256": "afd6c57471594493ff579115d972fc7da4d502b138913bcf6752d466a09126e1"
+  },
+  {
+    "group": "cases.json",
+    "id": "c23",
+    "question": "How long is a trip with Helford Barge Trips?",
+    "picked": [
+      "helford-harbour.md",
+      "helford-length.txt",
+      "helford-people.txt"
+    ],
+    "prompt_sha256": "3b0c7a2e44c342c69e802635584563f4df1ca3f42a2b28aa20d4e9b4753d9c9c"
+  },
+  {
+    "group": "cases.json",
+    "id": "c24",
+    "question": "How much does Mawnan Music Lessons charge for a half hour lesson?",
+    "picked": [
+      "mawnan-lesson.txt",
+      "mawnan-home.txt",
+      "mawnan-teach.md"
+    ],
+    "prompt_sha256": "4d80f673a1fd2478091ebc410ec3f0033e29d8ace8e34e0d91dbdd2b1642e1ef"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h01",
+    "question": "Does Kilbride Laundry collect on Saturdays?",
+    "picked": [
+      "kilbride-saturday-new.md",
+      "kilbride-saturday-old.txt",
+      "kilbride-iron.md",
+      "kilbride-soap.txt"
+    ],
+    "prompt_sha256": "a2276277733a41a512aae00793297c489f46b1388897698a501bebbfd15a15f9"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h02",
+    "question": "Does Trebarwith Gardening clear leaves in the winter?",
+    "picked": [
+      "trebarwith-leaves-old.txt",
+      "trebarwith-leaves-new.md",
+      "trebarwith-hedges.txt",
+      "trebarwith-team.md"
+    ],
+    "prompt_sha256": "b4ee82167bc9ff6da22555949fa432bae6e84bafe470c3fd3d67a1e570deb1c9"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h03",
+    "question": "Is Pilton Parcel Point open in the evening?",
+    "picked": [
+      "pilton-evening-new.md",
+      "pilton-evening-old.txt",
+      "pilton-street.md",
+      "pilton-weeks.txt"
+    ],
+    "prompt_sha256": "96488e8bc711ab6cadde968e89bb63c2ef289521380dfda9b7d2205be407cf3e"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h04",
+    "question": "Does Skerritt Piano Lessons teach at home?",
+    "picked": [
+      "skerritt-piano.md",
+      "skerritt-home-old.txt",
+      "skerritt-books.txt",
+      "skerritt-home-new.md"
+    ],
+    "prompt_sha256": "14989bddfa5b3d009f1454531e15d387fc544522a6d719fbf67afa312b4409c4"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h05",
+    "question": "Are dogs allowed at Brackenfield Campsite?",
+    "picked": [
+      "brackenfield-dogs-new.md",
+      "brackenfield-dogs-old.txt",
+      "brackenfield-shop.txt",
+      "brackenfield-night.md"
+    ],
+    "prompt_sha256": "fe2d51bae0ab23b024ce5785dbf49b51a94763051bdf9487e34089eb668fa8aa"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h06",
+    "question": "Does Osmington Window Cleaning clean shop fronts?",
+    "picked": [
+      "osmington-shops-new.md",
+      "osmington-shops-old.txt",
+      "osmington-area.md",
+      "osmington-poles.txt"
+    ],
+    "prompt_sha256": "c2631e6baf598f20ecf43cab04bbb4fd7534930efa39d802c9f0432e1c294dae"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h07",
+    "question": "Does Withial Tea Rooms take bookings?",
+    "picked": [
+      "withial-bookings-old.txt",
+      "withial-tables.md",
+      "withial-scones.txt",
+      "withial-bookings-new.md"
+    ],
+    "prompt_sha256": "8f50ad5157f95526387c4e7bd38323e78a2c96204fd803a773588060a634d6fa"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h08",
+    "question": "Does Delamere Bike Tours lend helmets?",
+    "picked": [
+      "delamere-helmets-new.md",
+      "delamere-groups.md",
+      "delamere-helmets-old.txt",
+      "delamere-river.txt"
+    ],
+    "prompt_sha256": "0ad135ea41dece79f81511e1db13b7ffe2f5081dcf9e58a5fbcd41e6eab43a24"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h09",
+    "question": "How much does Vanstone Cabinet Making charge for a small cabinet?",
+    "picked": [
+      "vanstone-cabinet-old.txt",
+      "vanstone-cabinet-new.md",
+      "vanstone-deposit.txt",
+      "vanstone-tools.md"
+    ],
+    "prompt_sha256": "bf845cb87141bd27fe170d9ce538e8520fa9454f660cd92c0f3de56a18f9fa80"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h10",
+    "question": "How many people does a Lamplugh Boat Trips boat take?",
+    "picked": [
+      "lamplugh-people-old.txt",
+      "lamplugh-people-new.md",
+      "lamplugh-minutes.md",
+      "lamplugh-pier.txt"
+    ],
+    "prompt_sha256": "f8d395b320e8890564f325e3bfbcb394aff6cbdc8eac844c397ed13f6652306c"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h11",
+    "question": "On which days does Selby Orchard deliver fruit boxes?",
+    "picked": [
+      "selby-deliver-old.txt",
+      "selby-deliver-new.md",
+      "selby-picking.txt",
+      "selby-shop.md"
+    ],
+    "prompt_sha256": "fb2f92049f0ab62551f937c61aff657a1203d0c282497ad404f336187650bae5"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h12",
+    "question": "What colour are the vans at Fosse Freight?",
+    "picked": [
+      "fosse-vans-old.txt",
+      "fosse-vans-new.md",
+      "fosse-overalls.txt",
+      "fosse-blankets.md"
+    ],
+    "prompt_sha256": "aed038d1375b5e139d944cda1476f9b04e81ae8e095538ddbe9eb51e7900214e"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h13",
+    "question": "How much does Thirlwall Roofing charge to clean a gutter?",
+    "picked": [
+      "thirlwall-gutter-old.txt",
+      "thirlwall-gutter-new.md",
+      "thirlwall-deposit.txt",
+      "thirlwall-check.md"
+    ],
+    "prompt_sha256": "2260099c047f781e9bbe3583f3c8df7bef3a158c3df628375b703260264ca2b5"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h14",
+    "question": "How many chairs does Marston Village Hall have?",
+    "picked": [
+      "marston-chairs-old.txt",
+      "marston-chairs-new.md",
+      "marston-age.md",
+      "marston-door.txt"
+    ],
+    "prompt_sha256": "cbb73dad571d87751c27b1d124360d59766a1232a5a79863dc7e9accdf545737"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h15",
+    "question": "On which days does Pinnock Bakery deliver bread?",
+    "picked": [
+      "pinnock-deliver-old.txt",
+      "pinnock-deliver-new.md",
+      "pinnock-ovens.txt",
+      "pinnock-orders.md"
+    ],
+    "prompt_sha256": "ae331da59c7ce90f23da5f6eeb995e08454bd9929aa16f93e03a3d5ae7940ab9"
+  },
+  {
+    "group": "hard_cases.json",
+    "id": "h16",
+    "question": "How much does Ravensworth Guitar Repair charge for a restring?",
+    "picked": [
+      "ravensworth-restring-old.txt",
+      "ravensworth-restring-new.md",
+      "ravensworth-rent.md",
+      "ravensworth-strings.txt"
+    ],
+    "prompt_sha256": "546173877eeec1e3d0bd48e44205af6d2445dcc17fcfe43b96ab0e594ed99af9"
+  },
+  {
+    "group": "demo",
+    "id": "",
+    "question": "What is my day rate at Quernby Bakery?",
+    "picked": [
+      "quernby-old-rate.txt",
+      "quernby-new-rate.md",
+      "quernby-contact.md",
+      "quernby-van.txt",
+      "quernby-boxes.txt"
+    ],
+    "prompt_sha256": "3b96be097f624e61487a46a161bd5f01c75a41bf5eda6b0da443cdc012239391"
+  },
+  {
+    "group": "demo",
+    "id": "",
+    "question": "What is the phone number of Dapplecot School?",
+    "picked": [
+      "dapplecot-office.txt",
+      "dapplecot-contact.md"
+    ],
+    "prompt_sha256": "1ffac6f7e1c82fcc7f23a92976ce47ce262089f8058df6434d5964c54932397c"
+  },
+  {
+    "group": "demo",
+    "id": "",
+    "question": "When does Tolmie Shoes pay my invoice?",
+    "picked": [
+      "tolmie-payment.txt"
+    ],
+    "prompt_sha256": "087e771be6a2a8fcd47d8f2e1fbfccff2019f8a6f92bf8269023342e50571d1c"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "What does my accountant say about the day?",
+    "picked": [
+      "tax.txt",
+      "quernby-old-rate.txt",
+      "quernby-new-rate.md"
+    ],
+    "prompt_sha256": "4ed6303ccb3ad834fb90161c16d6a4556ef46099d55d7af3eee44a700af835bb"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "What is the accountant rate?",
+    "picked": [
+      "tax.txt",
+      "quernby-new-rate.md",
+      "quernby-old-rate.txt"
+    ],
+    "prompt_sha256": "3857ef514b9c782a1c80d440fc1936e2b7105e2bad4c69cb1842a4479ef322eb"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "What does my accountant say about the phone?",
+    "picked": [
+      "tax.txt",
+      "dapplecot-office.txt",
+      "dapplecot-contact.md"
+    ],
+    "prompt_sha256": "d9143d6ea550d8db820fb5718a625ba785c10c74592dc43a9e144cb9b02b01cc"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "What does my accountant say about Quernby?",
+    "picked": [
+      "tax.txt",
+      "quernby-old-rate.txt",
+      "quernby-contact.md",
+      "quernby-new-rate.md",
+      "quernby-van.txt",
+      "quernby-boxes.txt"
+    ],
+    "prompt_sha256": "fe9a26fa7f7f839a7055602c30a0746b45e4fac56f10832451d0d035ed248c6a"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "What does my accountant say about the bakery?",
+    "picked": [
+      "tax.txt",
+      "quernby-old-rate.txt",
+      "quernby-contact.md",
+      "quernby-new-rate.md",
+      "quernby-van.txt",
+      "quernby-boxes.txt"
+    ],
+    "prompt_sha256": "2661c7d6844508c7c3df1b819d3ddfca3ab1fd7e08cc58dc513e5dad323aeceb"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "What does the bakery always ask for?",
+    "picked": [
+      "tolmie-payment.txt",
+      "quernby-old-rate.txt",
+      "quernby-contact.md",
+      "quernby-new-rate.md",
+      "quernby-van.txt",
+      "quernby-boxes.txt"
+    ],
+    "prompt_sha256": "87784014931365c9fa5b1a5989bb0ed9f636b094941f9663539351cd2f404169"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "Who does my accountant always call?",
+    "picked": [
+      "tax.txt",
+      "tolmie-payment.txt",
+      "dapplecot-contact.md",
+      "quernby-contact.md"
+    ],
+    "prompt_sha256": "e901f035c0ecff0aa25b32692cee5aab98c9cf5989557f7b571213f2146c295e"
+  },
+  {
+    "group": "demo-extra",
+    "id": "",
+    "question": "What does my accountant always say about the cream?",
+    "picked": [
+      "tax.txt",
+      "tolmie-payment.txt",
+      "brand-colours.txt",
+      "quernby-van.txt"
+    ],
+    "prompt_sha256": "c714c2ddfe944e1ff023adcbe55ee0956cabcd672a7d191229660e88237e004d"
+  }
+]

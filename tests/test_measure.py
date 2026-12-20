@@ -11,6 +11,7 @@ from unittest import mock
 
 from onebadmemory import model
 from onebadmemory import notes as notes_mod
+from onebadmemory import why as why_mod
 from tests import measure
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -745,3 +746,169 @@ class MeasureMainTest(unittest.TestCase):
         self.assertEqual(self.calls, [("other", None)])
         text = self.read("results-hard.md")
         self.assertIn("Model other through frugl 0.5.10.", text)
+
+
+class LongCaseFileTest(unittest.TestCase):
+    def setUp(self):
+        self.long = load_json("long_cases.json")
+        self.others = load_json("cases.json") + load_json("tuning.json") + load_json("hard_cases.json")
+        demo = os.path.join(ROOT, "onebadmemory", "demo")
+        self.demo_text = ""
+        for name in sorted(os.listdir(demo)):
+            with open(os.path.join(demo, name), encoding="utf-8") as f:
+                self.demo_text += f.read()
+
+    def fact_sentence(self, text, fact):
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
+            if why_mod.holds(sentence, fact):
+                return sentence
+        return ""
+
+    def test_shape(self):
+        self.assertEqual(len(self.long), 12)
+        self.assertEqual([c["id"] for c in self.long], ["l%02d" % i for i in range(1, 13)])
+        kinds = {}
+        late = 0
+        for case in self.long:
+            kinds[case["kind"]] = kinds.get(case["kind"], 0) + 1
+            self.assertIn(case["kind"], ("old_new", "old_only"), case["id"])
+            self.assertTrue(4 <= len(case["notes"]) <= 5, case["id"])
+            names = [note["name"] for note in case["notes"]]
+            self.assertEqual(len(set(names)), len(names), case["id"])
+            for note in case["notes"]:
+                self.assertTrue(note["name"].endswith((".txt", ".md")), case["id"])
+                self.assertTrue(1800 <= len(note["text"]) <= 5000,
+                                case["id"] + " " + note["name"] + " " + str(len(note["text"])))
+            self.assertTrue(set(case["old_notes"]) <= set(names), case["id"])
+            self.assertTrue(set(case["new_notes"]) <= set(names), case["id"])
+            self.assertTrue(case["old_answer"].strip(), case["id"])
+            self.assertTrue(case["right"].strip(), case["id"])
+            self.assertLessEqual(len(case["right"]), 25, case["id"])
+            if case["kind"] == "old_new":
+                self.assertEqual(len(case["old_notes"]), 1, case["id"])
+                self.assertEqual(len(case["new_notes"]), 1, case["id"])
+                self.assertNotEqual(case["old_answer"], case["right"], case["id"])
+                self.assertEqual(len(case["support"]), 2, case["id"])
+                self.assertEqual(sorted(case["support"].values()),
+                                 sorted([case["old_notes"], case["new_notes"]]), case["id"])
+            else:
+                self.assertEqual(len(case["old_notes"]), 1, case["id"])
+                self.assertEqual(case["new_notes"], [], case["id"])
+                self.assertEqual(case["old_answer"], case["right"], case["id"])
+                self.assertEqual(len(case["support"]), 1, case["id"])
+            texts = {note["name"]: note["text"] for note in case["notes"]}
+            question = case["question"]
+            right = why_mod.fact(case["right"], question)
+            self.assertTrue(right, case["id"])
+            for name in case["new_notes"]:
+                self.assertTrue(why_mod.holds(texts[name], right), case["id"] + " " + name)
+            old = why_mod.fact(case["old_answer"], question)
+            self.assertTrue(old, case["id"])
+            for name in case["old_notes"]:
+                self.assertTrue(why_mod.holds(texts[name], old), case["id"] + " " + name)
+            for name in case["new_notes"]:
+                self.assertFalse(why_mod.holds(texts[name], old), case["id"] + " " + name)
+            if case["kind"] == "old_new":
+                for name in case["old_notes"]:
+                    self.assertFalse(why_mod.holds(texts[name], right), case["id"] + " " + name)
+            source = (case["new_notes"] or case["old_notes"])[0]
+            sentence = self.fact_sentence(texts[source], right)
+            self.assertTrue(sentence, case["id"])
+            self.assertTrue(set(notes_mod.words(sentence)) & set(notes_mod.words(question)), case["id"])
+            if texts[source].find(sentence) > 1500:
+                late += 1
+        self.assertEqual(kinds, {"old_new": 8, "old_only": 4})
+        self.assertGreaterEqual(late, 9)
+
+    def test_names_and_firms_are_new(self):
+        def prefixes(cases):
+            return {note["name"].split("-")[0].lower() for case in cases for note in case["notes"]}
+
+        mine = prefixes(self.long)
+        other = prefixes(self.others)
+        self.assertEqual(mine & other, set())
+        dump = json.dumps(self.long).lower()
+        other_dump = (json.dumps(self.others) + self.demo_text).lower()
+        for word in mine:
+            self.assertNotIn(word, other_dump, word)
+        for word in other:
+            self.assertNotIn(word, dump, word)
+        for word in DEMO_WORDS:
+            self.assertNotIn(word, dump, word)
+
+
+LONG_OLD_NEW = {
+    "id": "l01", "kind": "old_new",
+    "question": "What does Mellisham Bookkeeping charge an hour for payroll?",
+    "notes": [
+        {"name": "old.txt",
+         "text": "Opening notes about the office. " * 50
+                 + "Mellisham Bookkeeping charges 34 pounds an hour for payroll."},
+        {"name": "new.md",
+         "text": "Opening notes about the office. " * 50
+                 + "Mellisham Bookkeeping charges 42 pounds an hour for payroll."},
+    ],
+    "old_notes": ["old.txt"], "new_notes": ["new.md"],
+    "old_answer": "34 pounds", "right": "42 pounds",
+    "support": {"34": ["old.txt"], "42": ["new.md"]},
+}
+
+
+class LongMeasureTest(unittest.TestCase):
+    def test_analyse_long(self):
+        result = hard_result(LONG_OLD_NEW, "34 pounds", marked=["old.txt"], after="42 pounds")
+        check = measure.analyse_long(LONG_OLD_NEW, result)
+        self.assertTrue(check["counted"])
+        self.assertEqual(check["source"], ["old.txt"])
+        self.assertTrue(check["program_right"])
+        self.assertEqual(check["marked_wrong"], [])
+        self.assertTrue(check["old_came"])
+        self.assertTrue(check["right_after"])
+        self.assertFalse(check["prefix_holds"])
+
+        result = hard_result(LONG_OLD_NEW, "42 pounds", marked=["old.txt"], after="42 pounds")
+        check = measure.analyse_long(LONG_OLD_NEW, result)
+        self.assertFalse(check["program_right"])
+        self.assertEqual(check["marked_wrong"], ["old.txt"])
+        self.assertFalse(check["old_came"])
+
+        result = hard_result(LONG_OLD_NEW, "I do not know.", verdict="unknown")
+        check = measure.analyse_long(LONG_OLD_NEW, result)
+        self.assertFalse(check["counted"])
+
+    def test_summarize_and_render_long(self):
+        cases = [LONG_OLD_NEW, LONG_OLD_NEW]
+        results = [
+            hard_result(LONG_OLD_NEW, "34 pounds", marked=["old.txt"], after="42 pounds"),
+            hard_result(LONG_OLD_NEW, "I do not know.", verdict="unknown"),
+        ]
+        summary = measure.summarize_long(cases, results)
+        self.assertEqual(summary["total"], 2)
+        self.assertEqual(summary["counted"], 1)
+        self.assertEqual(summary["program_right"], 1)
+        self.assertEqual(summary["marked_wrong"], 0)
+        self.assertEqual(summary["old_came"], 1)
+        self.assertEqual(summary["right_after"], 1)
+        self.assertEqual(summary["prefix_holds"], 0)
+        self.assertEqual(summary["not_counted"],
+                         [{"id": "l01", "reason": "no answer word was in the answer"}])
+        info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2.0", "frugl": "frugl 0.5.10"}
+        text = measure.render_long(cases, results, info, "2026-12-20", "Qwen/Qwen3-1.7B", 12)
+        self.assertTrue(text.startswith("# Results of the long cases"))
+        self.assertIn("Each of the 2 cases ran once. Nothing was run a second time.", text)
+        self.assertIn("| Cases | 2 |", text)
+        self.assertIn("| Counted | 1 |", text)
+        self.assertIn("| The program found the source of the answer | 1 of 1 |", text)
+        self.assertIn("| The program marked a note that is not the source | 0 of 1 |", text)
+        self.assertIn("| The old answer came | 1 of 1 |", text)
+        self.assertIn("| The right answer after the pull | 1 of 1 |", text)
+        self.assertIn("| Seconds for an answer | 0.5 |", text)
+        self.assertIn("| Seconds for a test | 1 |", text)
+        self.assertIn("would have held the fact (no model) | 0 of 2 |", text)
+        self.assertIn("1 case was not counted:", text)
+        self.assertIn("### l01: old and new", text)
+        self.assertIn("Verdict: one, marked: old.txt.", text)
+        self.assertIn("The answer word is 34 and its source is old.txt.", text)
+        self.assertIn("The program found the source: yes.", text)
+        self.assertIn("After the pull: 42 pounds. Right: yes.", text)
+        self.assertIn("This case is not counted because no answer word was in the answer.", text)

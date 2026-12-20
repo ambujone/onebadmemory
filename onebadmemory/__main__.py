@@ -44,18 +44,9 @@ def main(argv=None):
     api = None
     name = args.model
     if args.api:
-        try:
-            api = model.api_base(args.api)
-        except ValueError as e:
-            print(str(e), file=sys.stderr)
-            return 1
-        names = model.list_models(api)
-        name, message, code = model.resolve_model(names, name, api)
+        api, name, message, code = model.choose_api(args.api, name)
         if message:
             print(message, file=sys.stderr)
-            if code == 2:
-                for listed in names:
-                    print(listed, file=sys.stderr)
             return code
     else:
         if name is None:

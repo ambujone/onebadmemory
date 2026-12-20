@@ -111,6 +111,22 @@ def resolve_model(names, name, address):
     return matched, None, 0
 
 
+def choose_api(address, name):
+    """Check the server at address and pick the model name.
+    Returns (api, name, message, code)."""
+    try:
+        api = api_base(address)
+    except ValueError as e:
+        return None, None, str(e), 1
+    names = list_models(api)
+    chosen, message, code = resolve_model(names, name, api)
+    if message is None:
+        return api, chosen, None, 0
+    if code == 2:
+        message = "\n".join([message] + list(names))
+    return None, None, message, code
+
+
 def error_message(err):
     try:
         data = json.loads(err.read())

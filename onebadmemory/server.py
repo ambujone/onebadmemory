@@ -14,7 +14,7 @@ from . import notes as notes_mod
 from . import why as why_mod
 
 MAX_BODY = 64 * 1024
-NOTE_CHARS = 1200
+NOTE_CHARS = notes_mod.NOTE_CHARS
 KEEP_ASKS = 20
 NO_NOTE = "No note is about this."
 NO_NOTES = [{"text": "(no notes)"}]
@@ -81,11 +81,14 @@ def ask(server, question):
         original = {}
         for note in picked:
             text = note["text"].strip()
+            shown, before, after = notes_mod.part_for(text, question)
             cards.append({
                 "id": note["id"],
                 "name": note["name"],
-                "text": text[:NOTE_CHARS],
+                "text": shown,
                 "cut": len(text) > NOTE_CHARS,
+                "before": before,
+                "after": after,
             })
             original[note["id"]] = note["text"]
         try:

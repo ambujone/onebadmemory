@@ -15,8 +15,9 @@ support maps one lower case answer word to the notes that give that answer.
 python3 -m tests.measure tuning   prints every drop and checks LIMIT
 python3 -m tests.measure          runs the 24 cases once and writes results.md
 python3 -m tests.measure hard     runs the 16 hard cases once and writes results-hard.md
+python3 -m tests.measure long     runs the 12 long cases once and writes results-long.md
 With --api URL --model NAME the model runs on a server on this computer and
-the results go to results-api.md or results-hard-api.md.
+the results go to results-api.md, results-hard-api.md or results-long-api.md.
 """
 
 import argparse
@@ -54,6 +55,10 @@ HARD_KIND_TEXT = {
     "yes_no": "yes or no",
     "same_word": "same word twice",
 }
+LONG_KIND_TEXT = {
+    "old_new": "old and new",
+    "old_only": "old only",
+}
 
 
 def load(name):
@@ -68,9 +73,11 @@ def ask_folder(complete, folder, question):
     cards, original = [], {}
     for note in picked:
         text = note["text"].strip()
+        shown, before, after = notes_mod.part_for(text, question)
         cards.append({
             "id": note["id"], "name": note["name"],
-            "text": text[:NOTE_CHARS], "cut": len(text) > NOTE_CHARS,
+            "text": shown, "cut": len(text) > NOTE_CHARS,
+            "before": before, "after": after,
         })
         original[note["id"]] = note["text"]
     if not cards:
@@ -532,6 +539,152 @@ def render_hard(cases, results, info, date_text, model_name, limit, old_counts):
     return "\n".join(lines).rstrip() + "\n"
 
 
+def analyse_long(case, result):
+    texts = {note["name"]: note["text"] for note in case["notes"]}
+    word, source, reason = hard_source(case, result["answer"])
+    counted = source is not None
+    fact_words = why_mod.fact(result["answer"], case["question"])
+    holders = [name for name in result["notes_read"] if why_mod.holds(texts[name], fact_words)]
+    old_word, old_source, _ = hard_source(case, case["old_answer"]) if case["old_answer"] else (None, None, "")
+    right_word, right_source, _ = hard_source(case, case["right"])
+    prefix_holds = (
+        right_source is not None
+        and why_mod.holds(texts[right_source[0]][:NOTE_CHARS], why_mod.fact(case["right"], case["question"]))
+    )
+    return {
+        "word": word,
+        "source": source,
+        "reason": reason,
+        "counted": counted,
+        "fact": fact_words,
+        "holders": holders,
+        "program_right": counted and result["verdict"] == "one" and result["marked"] == source,
+        "marked_wrong": [name for name in result["marked"] if counted and name not in source],
+        "old_came": counted and old_word is not None and old_word in _raw_words(result["answer"]),
+        "right_after": result["after"] is not None and why_mod.same_answer(result["after"], case["right"]),
+        "prefix_holds": prefix_holds,
+    }
+
+
+def summarize_long(cases, results):
+    checks = [analyse_long(case, result) for case, result in zip(cases, results)]
+    rows = list(zip(cases, results, checks))
+    counted = [row for row in rows if row[2]["counted"]]
+    return {
+        "total": len(rows),
+        "counted": len(counted),
+        "program_right": sum(1 for _, _, k in counted if k["program_right"]),
+        "marked_wrong": sum(1 for _, _, k in counted if k["marked_wrong"]),
+        "old_came": sum(1 for _, _, k in counted if k["old_came"]),
+        "right_after": sum(1 for _, _, k in counted if k["right_after"]),
+        "prefix_holds": sum(1 for _, _, k in rows if k["prefix_holds"]),
+        "seconds_answer": _range([r["seconds_answer"] for _, r, _ in rows if r["seconds_answer"]]),
+        "seconds_test": _range([r["seconds_test"] for _, r, _ in rows if r["seconds_test"]]),
+        "not_counted": [
+            {"id": case["id"], "reason": check["reason"]}
+            for case, _, check in rows if not check["counted"]
+        ],
+    }
+
+
+def render_long(cases, results, info, date_text, model_name, limit):
+    summary = summarize_long(cases, results)
+
+    def of(value, base):
+        return f"{value} of {base}"
+
+    lines = [
+        "# Results of the long cases",
+        "",
+        f"Measured on {date_text} on a Mac with {info['chip']} and {info['memory']} of memory, "
+        f"macOS {info['macos']}. Model {model_name} through {info['frugl']}.",
+        f"Each of the {summary['total']} cases ran once. Nothing was run a second time.",
+        "",
+        "## Counts",
+        "",
+        "Each case names one answer word for the old answer and one for the new. "
+        "A case is counted when exactly one of the two stands in the answer.",
+        "",
+        "| What | Count |",
+        "|---|---|",
+        f"| Cases | {summary['total']} |",
+        f"| Counted | {summary['counted']} |",
+        f"| The program found the source of the answer | "
+        f"{of(summary['program_right'], summary['counted'])} |",
+        f"| The program marked a note that is not the source | "
+        f"{of(summary['marked_wrong'], summary['counted'])} |",
+        f"| The old answer came | {of(summary['old_came'], summary['counted'])} |",
+        f"| The right answer after the pull | {of(summary['right_after'], summary['counted'])} |",
+        f"| Seconds for an answer | {summary['seconds_answer']} |",
+        f"| Seconds for a test | {summary['seconds_test']} |",
+        f"| The first 1200 characters of the note behind the right sentence would have held the fact "
+        f"(no model) | {of(summary['prefix_holds'], summary['total'])} |",
+        "",
+    ]
+    if summary["not_counted"]:
+        plural = "cases were" if len(summary["not_counted"]) != 1 else "case was"
+        lines.append(f"{len(summary['not_counted'])} {plural} not counted:")
+        for item in summary["not_counted"]:
+            lines.append(f"- {item['id']}: {item['reason']}.")
+        lines.append("")
+    else:
+        lines.append("Every case was counted.")
+        lines.append("")
+    lines += [
+        "## Threshold",
+        "",
+        f"LIMIT is {limit:g}.",
+        "",
+        "## Cases",
+        "",
+    ]
+    for case, result in zip(cases, results):
+        check = analyse_long(case, result)
+        lines.append(f"### {case['id']}: {LONG_KIND_TEXT[case['kind']]}")
+        lines.append("")
+        lines.append(f"Question: {case['question']}")
+        lines.append("")
+        lines.append(f"Answer: {result['answer'] or '(no answer)'}")
+        lines.append("")
+        if result["notes_read"]:
+            lines.append(f"It read {len(result['notes_read'])} notes: "
+                         + ", ".join(result["notes_read"]) + ".")
+            lines.append("")
+        if result["tests"]:
+            lines.append("| Without this note | It says | Drop | Clear |")
+            lines.append("|---|---|---|---|")
+            for event in result["tests"]:
+                drop = "none" if event.get("drop") is None else f"{event['drop']:g}"
+                lines.append(f"| {_without_text(event)} | {event['answer']} | {drop} | "
+                             f"{'yes' if _event_flag(event) else 'no'} |")
+            lines.append("")
+        if result["error"]:
+            lines.append(f"Error: {result['error']}")
+            lines.append("")
+        marked = ", ".join(result["marked"]) if result["marked"] else "nothing"
+        lines.append(f"Verdict: {result['verdict']}, marked: {marked}.")
+        lines.append("")
+        if check["counted"]:
+            lines.append(f"The answer word is {check['word']} and its source is {check['source'][0]}.")
+            lines.append(f"The program found the source: {'yes' if check['program_right'] else 'no'}.")
+            holders = ", ".join(check["holders"]) if check["holders"] else "none"
+            lines.append(f"Read notes that hold the fact of the answer: {holders}.")
+            lines.append(f"The old answer came: {'yes' if check['old_came'] else 'no'}.")
+        else:
+            lines.append(f"This case is not counted because {check['reason']}.")
+        if check["marked_wrong"]:
+            lines.append("The program marked a note that is not the source: "
+                         + ", ".join(check["marked_wrong"]) + ".")
+        lines.append("")
+        if result["after"] is not None:
+            lines.append(f"After the pull: {result['after']}. "
+                         f"Right: {'yes' if check['right_after'] else 'no'}.")
+            lines.append("")
+        lines.append(f"Seconds: answer {result['seconds_answer']}, test {result['seconds_test']}.")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def tuning_drops(cases, results):
     source, other = [], []
     for case, result in zip(cases, results):
@@ -620,31 +773,24 @@ def machine_info():
 
 def main(argv):
     parser = argparse.ArgumentParser(prog="python3 -m tests.measure")
-    parser.add_argument("mode", nargs="?", choices=("tuning", "hard"))
+    parser.add_argument("mode", nargs="?", choices=("tuning", "hard", "long"))
     parser.add_argument("--api", metavar="URL")
     parser.add_argument("--model", default=None)
     args = parser.parse_args(argv[1:])
     tuning = args.mode == "tuning"
     hard = args.mode == "hard"
+    long = args.mode == "long"
     api = None
     name = args.model
     if args.api:
-        try:
-            api = model_mod.api_base(args.api)
-        except ValueError as e:
-            print(str(e), file=sys.stderr)
-            return 1
-        names = model_mod.list_models(api)
-        name, message, code = model_mod.resolve_model(names, name, api)
+        api, name, message, code = model_mod.choose_api(args.api, name)
         if message:
             print(message, file=sys.stderr)
-            if code == 2:
-                for listed in names:
-                    print(listed, file=sys.stderr)
             return code
     elif name is None:
         name = model_mod.DEFAULT_MODEL
-    case_file = "tuning.json" if tuning else "hard_cases.json" if hard else "cases.json"
+    case_file = ("tuning.json" if tuning else "hard_cases.json" if hard
+                 else "long_cases.json" if long else "cases.json")
     cases = load(case_file)
     model = model_mod.Model(name, api=api)
     model.start()
@@ -673,6 +819,16 @@ def main(argv):
             print(f"{key}: {value}")
         for item in summary["not_counted"]:
             print(f"not counted {item['id']}: {item['reason']}")
+        return 0
+    if long:
+        text = render_long(cases, results, info, datetime.date.today().isoformat(),
+                           name, why_mod.LIMIT)
+        output = "results-long-api.md" if api is not None else "results-long.md"
+        with open(os.path.join(ROOT, output), "w", encoding="utf-8") as f:
+            f.write(text)
+        summary = summarize_long(cases, results)
+        for key, value in summary.items():
+            print(f"{key}: {value}")
         return 0
     text = render(cases, results, info, datetime.date.today().isoformat(),
                   name, why_mod.LIMIT, TUNING_NOTE)
