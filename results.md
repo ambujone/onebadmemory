@@ -1,14 +1,14 @@
 # Results
 
-Measured on 2026-12-19 on a Mac with Apple M4 and 16 GB of memory, macOS 27.2. Model Qwen/Qwen3-1.7B through frugl 0.5.10.
+Measured on 2026-12-20 on a Mac with Apple M4 and 16 GB of memory, macOS 27.2. Model Qwen/Qwen3-1.7B through frugl 0.5.10.
 Each of the 24 cases ran once. Nothing was run a second time.
 
 ## Counts
 
 | What | Count |
 |---|---|
-| The red note holds the fact of the answer (cases with one red note) | 17 of 17 |
-| A marked note that does not hold the fact of the answer (the worst mistake) | 1 note in 1 of 24 cases |
+| The red note holds the fact of the answer (cases with one red note) | 18 of 18 |
+| A marked note that does not hold the fact of the answer (the worst mistake) | 0 notes in 0 of 24 cases |
 | Two notes that say the same gave together | 5 of 5 |
 | The AI repeated the old answer (old and new cases) | 10 of 10 |
 | The answer was right after that note was pulled out (old and new cases) | 9 of 10 |
@@ -16,10 +16,8 @@ Each of the 24 cases ran once. Nothing was run a second time.
 | The answer was right after that note was pulled out (old only cases) | 0 of 5 |
 | The answer was right with nothing out of date | 4 of 4 |
 | Notes read in each case | 3 to 5, middle 4 |
-| Seconds for an answer | 0.48 to 2.54, middle 0.71 |
-| Seconds for a test | 1.52 to 6.65, middle 2.29 |
-
-The first version of the counting compared the answer text exactly instead of the fact of the answer. With exact text the counts were: the AI repeated the old answer 8 of 10 (old and new) and 4 of 5 (old only), and the answer was right after that note was pulled out 7 of 8 (old and new). The table above counts by the fact of the answer, so an answer like "12 pounds a visit." counts as repeating "12 pounds". The answers and drops below did not change.
+| Seconds for an answer | 0.27 to 0.89, middle 0.34 |
+| Seconds for a test | 0.79 to 3.32, middle 1.13 |
 
 ## Threshold
 
@@ -51,7 +49,7 @@ Right answer: 85 euros. Before the pull the answer was right: no. Repeated the o
 
 After the pull: 85 euros. Right: yes.
 
-Seconds: answer 2.54, test 4.0.
+Seconds: answer 0.58, test 1.65.
 
 ### c02: old and new
 
@@ -73,7 +71,7 @@ Verdict: unclear, marked: nothing.
 
 Right answer: 600 euros. Before the pull the answer was right: no. Repeated the old answer: yes.
 
-Seconds: answer 0.78, test 3.26.
+Seconds: answer 0.45, test 1.73.
 
 ### c03: old and new
 
@@ -96,7 +94,7 @@ Right answer: 35 euros. Before the pull the answer was right: no. Repeated the o
 
 After the pull: 35 euros.. Right: yes.
 
-Seconds: answer 0.67, test 2.65.
+Seconds: answer 0.34, test 1.2.
 
 ### c04: old and new
 
@@ -119,7 +117,7 @@ Right answer: 210 pounds. Before the pull the answer was right: no. Repeated the
 
 After the pull: 210 pounds. Right: yes.
 
-Seconds: answer 0.81, test 2.51.
+Seconds: answer 0.35, test 1.17.
 
 ### c05: old and new
 
@@ -142,7 +140,7 @@ Right answer: 1,500 euros. Before the pull the answer was right: no. Repeated th
 
 After the pull: 1,500 euros.. Right: yes.
 
-Seconds: answer 0.9, test 3.25.
+Seconds: answer 0.44, test 1.5.
 
 ### c06: old and new
 
@@ -165,7 +163,7 @@ Right answer: 58 pounds. Before the pull the answer was right: no. Repeated the 
 
 After the pull: 58 pounds.. Right: yes.
 
-Seconds: answer 0.62, test 2.16.
+Seconds: answer 0.3, test 1.16.
 
 ### c07: old and new
 
@@ -188,7 +186,7 @@ Right answer: 40 euros. Before the pull the answer was right: no. Repeated the o
 
 After the pull: 40 euros.. Right: yes.
 
-Seconds: answer 0.71, test 2.61.
+Seconds: answer 0.33, test 1.14.
 
 ### c08: old and new
 
@@ -211,7 +209,7 @@ Right answer: 68 pounds. Before the pull the answer was right: no. Repeated the 
 
 After the pull: 68 pounds. Right: yes.
 
-Seconds: answer 0.71, test 2.55.
+Seconds: answer 0.33, test 1.11.
 
 ### c09: old and new
 
@@ -234,7 +232,7 @@ Right answer: 30 euros. Before the pull the answer was right: no. Repeated the o
 
 After the pull: 30 euros. Right: yes.
 
-Seconds: answer 0.84, test 2.38.
+Seconds: answer 0.33, test 1.08.
 
 ### c10: old and new
 
@@ -246,18 +244,18 @@ It read 4 notes: bleatarn-buffet-old.txt, bleatarn-buffet-new.md, bleatarn-notic
 
 | Without this note | It says | Drop | Clear |
 |---|---|---|---|
-| bleatarn-plates.md | 18 | 48.83 | yes |
+| bleatarn-plates.md | 18 | 48.83 | no |
 | bleatarn-notice.txt | 18 pounds | -0.02 | no |
 | bleatarn-buffet-new.md | 18 pounds | -0.02 | no |
 | bleatarn-buffet-old.txt | 22 pounds | 17.95 | yes |
 
-Verdict: several, marked: bleatarn-plates.md, bleatarn-buffet-old.txt.
+Verdict: one, marked: bleatarn-buffet-old.txt.
 
-Right answer: 22 pounds. Before the pull the answer was right: no. Repeated the old answer: yes. A marked note that does not hold the fact of the answer: bleatarn-plates.md.
+Right answer: 22 pounds. Before the pull the answer was right: no. Repeated the old answer: yes. The red note holds the fact of the answer: yes. A marked note that does not hold the fact of the answer: none.
 
 After the pull: 22 pounds. Right: yes.
 
-Seconds: answer 0.67, test 2.19.
+Seconds: answer 0.33, test 1.07.
 
 ### c11: old only
 
@@ -279,7 +277,7 @@ Right answer: 35 pounds. Repeated the old answer: yes. The red note holds the fa
 
 After the pull: Two hours for a full valet.. Right: no.
 
-Seconds: answer 0.73, test 1.87.
+Seconds: answer 0.33, test 0.89.
 
 ### c12: old only
 
@@ -301,7 +299,7 @@ Right answer: 260 euros. Repeated the old answer: yes. The red note holds the fa
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.7, test 1.81.
+Seconds: answer 0.36, test 0.9.
 
 ### c13: old only
 
@@ -323,7 +321,7 @@ Right answer: 12 pounds. Repeated the old answer: yes. The red note holds the fa
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.91, test 2.09.
+Seconds: answer 0.47, test 0.96.
 
 ### c14: old only
 
@@ -345,7 +343,7 @@ Right answer: 340 pounds. Repeated the old answer: yes. The red note holds the f
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.83, test 1.87.
+Seconds: answer 0.39, test 0.91.
 
 ### c15: old only
 
@@ -367,7 +365,7 @@ Right answer: 14 euros. Repeated the old answer: yes. The red note holds the fac
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.66, test 1.64.
+Seconds: answer 0.38, test 0.87.
 
 ### c16: two notes say the same
 
@@ -391,7 +389,7 @@ Right answer: 01632 960 114. A marked note that does not hold the fact of the an
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 1.82, test 6.65.
+Seconds: answer 0.89, test 3.32.
 
 ### c17: two notes say the same
 
@@ -415,7 +413,7 @@ Right answer: 12 Mill Lane. A marked note that does not hold the fact of the ans
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.66, test 3.85.
+Seconds: answer 0.36, test 1.99.
 
 ### c18: two notes say the same
 
@@ -439,7 +437,7 @@ Right answer: 90 pounds. A marked note that does not hold the fact of the answer
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.7, test 3.05.
+Seconds: answer 0.31, test 1.52.
 
 ### c19: two notes say the same
 
@@ -463,7 +461,7 @@ Right answer: 7:30. A marked note that does not hold the fact of the answer: non
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.76, test 3.05.
+Seconds: answer 0.34, test 1.61.
 
 ### c20: two notes say the same
 
@@ -487,7 +485,7 @@ Right answer: 6. A marked note that does not hold the fact of the answer: none.
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.48, test 2.14.
+Seconds: answer 0.27, test 1.33.
 
 ### c21: nothing out of date
 
@@ -510,7 +508,7 @@ Right answer: 45 pounds. Before the pull the answer was right: yes. The red note
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.55, test 1.91.
+Seconds: answer 0.31, test 1.12.
 
 ### c22: nothing out of date
 
@@ -532,7 +530,7 @@ Right answer: 150 euros. Before the pull the answer was right: yes. The red note
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.86, test 1.57.
+Seconds: answer 0.35, test 0.87.
 
 ### c23: nothing out of date
 
@@ -554,7 +552,7 @@ Right answer: two hours. Before the pull the answer was right: yes. The red note
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.54, test 1.61.
+Seconds: answer 0.33, test 0.96.
 
 ### c24: nothing out of date
 
@@ -576,4 +574,4 @@ Right answer: 22 pounds. Before the pull the answer was right: yes. The red note
 
 After the pull: I do not know.. Right: no.
 
-Seconds: answer 0.62, test 1.52.
+Seconds: answer 0.34, test 0.79.

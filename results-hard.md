@@ -2,7 +2,7 @@
 
 Measured on 2026-12-20 on a Mac with Apple M4 and 16 GB of memory, macOS 27.2. Model Qwen/Qwen3-1.7B through frugl 0.5.10.
 Each of the 16 cases ran once. Nothing was run a second time.
-These cases were written so that a plain word search for the answer has trouble. In the 24 cases of results.md a word search did better than this program: 19 of 19 against 17 of 19.
+These cases were written so that a plain word search for the answer has trouble. In the 24 cases of results.md a word search did better than this program: 19 of 19 against 18 of 19.
 
 ## Counts
 
@@ -26,7 +26,7 @@ Each case names one answer word for the old answer and one for the new. A case i
 
 The same two counts were made for the 24 cases of results.md by reading that file and cases.json. No model was asked.
 19 of the 24 cases have exactly one read note that holds the fact of the answer. A word search is right on those by definition: 19 of 19.
-The program was right on 17 of 19, with the same meaning of right as in the table above.
+The program was right on 18 of 19, with the same meaning of right as in the table above.
 
 ## Threshold
 
@@ -57,7 +57,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: Yes.. The answer changed: yes.
 
-Seconds: answer 1.97, test 3.6.
+Seconds: answer 0.93, test 2.21.
 
 ### h02: yes or no
 
@@ -82,7 +82,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: I do not know.. The answer changed: yes.
 
-Seconds: answer 0.48, test 2.07.
+Seconds: answer 0.38, test 1.3.
 
 ### h03: yes or no
 
@@ -107,7 +107,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: I do not know.. The answer changed: yes.
 
-Seconds: answer 0.49, test 1.66.
+Seconds: answer 0.28, test 1.02.
 
 ### h04: yes or no
 
@@ -132,7 +132,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: I do not know.. The answer changed: yes.
 
-Seconds: answer 0.55, test 1.88.
+Seconds: answer 0.29, test 1.02.
 
 ### h05: yes or no
 
@@ -154,7 +154,7 @@ Verdict: unclear, marked: nothing.
 
 This case is not counted because no answer word was in the answer.
 
-Seconds: answer 0.81, test 4.66.
+Seconds: answer 0.54, test 2.03.
 
 ### h06: yes or no
 
@@ -179,7 +179,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: I do not know.. The answer changed: yes.
 
-Seconds: answer 0.8, test 2.51.
+Seconds: answer 0.33, test 1.2.
 
 ### h07: yes or no
 
@@ -204,7 +204,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: I do not know.. The answer changed: yes.
 
-Seconds: answer 0.61, test 2.5.
+Seconds: answer 0.3, test 1.29.
 
 ### h08: yes or no
 
@@ -229,7 +229,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: I do not know.. The answer changed: yes.
 
-Seconds: answer 1.12, test 2.49.
+Seconds: answer 0.61, test 1.39.
 
 ### h09: same word twice
 
@@ -254,7 +254,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: 240 euros. The answer changed: yes.
 
-Seconds: answer 0.57, test 2.29.
+Seconds: answer 0.38, test 1.31.
 
 ### h10: same word twice
 
@@ -279,7 +279,7 @@ The answer word is 12 and its source is lamplugh-people-old.txt.
 The program found the source: no.
 A word search found the source: no. Read notes that hold the fact of the answer: lamplugh-people-old.txt, lamplugh-pier.txt.
 
-Seconds: answer 0.52, test 3.1.
+Seconds: answer 0.3, test 1.75.
 
 ### h11: same word twice
 
@@ -295,6 +295,8 @@ It read 4 notes: selby-deliver-old.txt, selby-deliver-new.md, selby-picking.txt,
 | selby-picking.txt | Tuesdays and Fridays. | -0.01 | no |
 | selby-deliver-new.md | Tuesdays. | 23.22 | yes |
 | selby-deliver-old.txt | Friday | 12.64 | yes |
+| only selby-deliver-new.md | Fridays. | none | no |
+| only selby-deliver-old.txt | Tuesdays. | none | no |
 
 Verdict: several, marked: selby-deliver-new.md, selby-deliver-old.txt.
 
@@ -302,7 +304,7 @@ This case is not counted because more than one answer word was in the answer.
 
 After the pull: I do not know.. The answer changed: yes.
 
-Seconds: answer 0.9, test 2.84.
+Seconds: answer 0.68, test 2.75.
 
 ### h12: same word twice
 
@@ -327,7 +329,7 @@ The answer word is green and its source is fosse-vans-old.txt.
 The program found the source: no.
 A word search found the source: no. Read notes that hold the fact of the answer: fosse-vans-old.txt, fosse-overalls.txt.
 
-Seconds: answer 1.28, test 4.46.
+Seconds: answer 1.42, test 4.98.
 
 ### h13: same word twice
 
@@ -352,7 +354,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: 60 pounds.. The answer changed: yes.
 
-Seconds: answer 0.78, test 3.33.
+Seconds: answer 0.71, test 2.79.
 
 ### h14: same word twice
 
@@ -377,7 +379,7 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: 120. The answer changed: yes.
 
-Seconds: answer 0.6, test 2.06.
+Seconds: answer 0.68, test 1.95.
 
 ### h15: same word twice
 
@@ -400,7 +402,7 @@ This case is not counted because more than one answer word was in the answer.
 
 After the pull: Saturday. The answer changed: yes.
 
-Seconds: answer 0.88, test 2.24.
+Seconds: answer 0.82, test 2.88.
 
 ### h16: same word twice
 
@@ -425,4 +427,4 @@ A word search found the source: no. Read notes that hold the fact of the answer:
 
 After the pull: 35 euros.. The answer changed: yes.
 
-Seconds: answer 0.72, test 3.06.
+Seconds: answer 0.74, test 2.41.
