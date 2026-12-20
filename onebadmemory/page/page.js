@@ -579,6 +579,9 @@ function buildCard(note) {
   const without = el("p", "without");
   without.hidden = true;
   li.append(without);
+  const only = el("p", "only");
+  only.hidden = true;
+  li.append(only);
   const pull = el("button", "card-pull", "Pull it out");
   pull.type = "button";
   pull.hidden = true;
@@ -653,6 +656,13 @@ function setWithoutAnswer(card, answer) {
   const box = card.querySelector(".without");
   box.hidden = false;
   box.replaceChildren("Without this note it says: ", el("strong", "", answer));
+}
+
+function setOnlyAnswer(card, answer) {
+  const box = card.querySelector(".only");
+  if (!box) return;
+  box.hidden = false;
+  box.replaceChildren("With only this note it says: ", el("strong", "", answer));
 }
 
 function showVerdict(event) {
@@ -789,6 +799,9 @@ async function runWhy() {
       const event = JSON.parse(line);
       if (event.verdict) {
         verdict = event;
+      } else if (event.only && event.only.length === 1) {
+        const card = cardFor(event.only[0]);
+        if (card) setOnlyAnswer(card, event.answer);
       } else if (event.without.length === 1) {
         endTest(event.without[0], event);
       }

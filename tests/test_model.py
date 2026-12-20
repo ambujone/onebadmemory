@@ -92,6 +92,8 @@ class ModelTest(unittest.TestCase):
         self.assertEqual(sent[0]["max_tokens"], 60)
         self.assertIs(sent[0]["logprobs"], True)
         self.assertEqual(sent[0]["top_logprobs"], 20)
+        self.assertNotIn("model", sent[0])
+        self.assertNotIn("reasoning_effort", sent[0])
 
     def test_waits_while_the_model_loads(self):
         m = self.make(wait=False, STANDIN_LOAD_DELAY="0.8")
@@ -215,6 +217,88 @@ class ModelTest(unittest.TestCase):
             m.complete(model.prompt([{"text": "secret note"}], "question"))
         self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
         self.assertFalse(os.path.exists(other["log"]))
+
+    def api_requests(self, log):
+        if not os.path.exists(log):
+            return []
+        with open(log, encoding="utf-8") as f:
+            entries = [json.loads(line) for line in f if line.strip()]
+        return [entry for entry in entries if "messages" in entry]
+
+    def test_api_request_sends_the_model_and_reasoning_effort(self):
+        api = self.api_server()
+        m = model.Model("llama3.2", api=api["url"])
+        reply = m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(reply["answer"], "I do not know")
+        sent = self.api_requests(api["log"])
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0]["model"], "llama3.2")
+        self.assertEqual(sent[0]["reasoning_effort"], "none")
+        self.assertEqual(sent[0]["temperature"], 0)
+        self.assertEqual(sent[0]["max_tokens"], 60)
+        self.assertIs(sent[0]["logprobs"], True)
+        self.assertEqual(sent[0]["top_logprobs"], 20)
+
+    def test_api_400_to_reasoning_effort_asks_again_without_it(self):
+        api = self.api_server(reject_reasoning_effort=True,
+                              replies=[{"answer": "first"}, {"answer": "second"}])
+        m = model.Model("llama3.2", api=api["url"])
+        self.assertEqual(m.complete(model.prompt([{"text": "note"}], "question"))["answer"], "first")
+        self.assertEqual(m.complete(model.prompt([{"text": "note"}], "question"))["answer"], "second")
+        sent = self.api_requests(api["log"])
+        self.assertEqual(len(sent), 3)
+        self.assertEqual(sent[0]["reasoning_effort"], "none")
+        self.assertNotIn("reasoning_effort", sent[1])
+        self.assertNotIn("reasoning_effort", sent[2])
+        for request in sent:
+            self.assertEqual(request["model"], "llama3.2")
+
+    def test_api_400_without_reasoning_effort_is_asked_only_once_again(self):
+        api = self.api_server(reject_reasoning_effort=True,
+                              replies=[{"status": 400, "error": "bad request"}])
+        m = model.Model("llama3.2", api=api["url"])
+        with self.assertRaises(model.ModelError) as caught:
+            m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer: bad request")
+        sent = self.api_requests(api["log"])
+        self.assertEqual(len(sent), 2)
+        self.assertIn("reasoning_effort", sent[0])
+        self.assertNotIn("reasoning_effort", sent[1])
+
+    def test_api_first_answer_waits_300_seconds_and_later_ones_60(self):
+        self.assertEqual(model.API_FIRST_TIMEOUT, 300)
+        api = self.api_server(replies=[{"answer": "first", "delay": 1.0},
+                                       {"answer": "second", "delay": 1.0}])
+        m = model.Model("llama3.2", api=api["url"])
+        with mock.patch.object(model, "TIMEOUT", 0.4), \
+                mock.patch.object(model, "API_FIRST_TIMEOUT", 5):
+            reply = m.complete(model.prompt([{"text": "note"}], "question"))
+            self.assertEqual(reply["answer"], "first")
+            with self.assertRaises(model.ModelError) as caught:
+                m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
+
+    def test_api_error_message_is_shown_on_the_page_text(self):
+        api = self.api_server(replies=[{"status": 404, "error": "model 'llama3.2' not found"}])
+        m = model.Model("llama3.2", api=api["url"])
+        with self.assertRaises(model.ModelError) as caught:
+            m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer: model 'llama3.2' not found")
+
+    def test_api_error_message_is_cut_at_200_characters(self):
+        message = "x" * 250
+        api = self.api_server(replies=[{"status": 500, "error": message}])
+        m = model.Model("llama3.2", api=api["url"])
+        with self.assertRaises(model.ModelError) as caught:
+            m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer: " + "x" * 200)
+
+    def test_api_error_without_message_keeps_the_sentence(self):
+        api = self.api_server(replies=[{"status": 500}])
+        m = model.Model("llama3.2", api=api["url"])
+        with self.assertRaises(model.ModelError) as caught:
+            m.complete(model.prompt([{"text": "note"}], "question"))
+        self.assertEqual(str(caught.exception), "The AI did not answer. Ask again.")
 
     def test_reply_without_content_is_no_answer_with_api(self):
         api = self.api_server(replies=[{"content": None, "logprobs": None},

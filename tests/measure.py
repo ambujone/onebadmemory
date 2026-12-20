@@ -15,8 +15,11 @@ support maps one lower case answer word to the notes that give that answer.
 python3 -m tests.measure tuning   prints every drop and checks LIMIT
 python3 -m tests.measure          runs the 24 cases once and writes results.md
 python3 -m tests.measure hard     runs the 16 hard cases once and writes results-hard.md
+With --api URL --model NAME the model runs on a server on this computer and
+the results go to results-api.md or results-hard-api.md.
 """
 
+import argparse
 import datetime
 import json
 import os
@@ -210,9 +213,15 @@ def summarize(cases, results):
 
 
 def _without_text(event):
+    if "only" in event:
+        return "only " + event["only"][0]
     if not event["without"]:
         return "(no notes)"
     return " and ".join(event["without"])
+
+
+def _event_flag(event):
+    return event["same"] if "only" in event else event["clear"]
 
 
 def render(cases, results, info, date_text, model_name, limit, tuning_note):
@@ -265,9 +274,9 @@ def render(cases, results, info, date_text, model_name, limit, tuning_note):
             lines.append("| Without this note | It says | Drop | Clear |")
             lines.append("|---|---|---|---|")
             for event in result["tests"]:
-                drop = "none" if event["drop"] is None else f"{event['drop']:g}"
+                drop = "none" if event.get("drop") is None else f"{event['drop']:g}"
                 lines.append(f"| {_without_text(event)} | {event['answer']} | {drop} | "
-                             f"{'yes' if event['clear'] else 'no'} |")
+                             f"{'yes' if _event_flag(event) else 'no'} |")
             lines.append("")
         if result["error"]:
             lines.append(f"Error: {result['error']}")
@@ -492,9 +501,9 @@ def render_hard(cases, results, info, date_text, model_name, limit, old_counts):
             lines.append("| Without this note | It says | Drop | Clear |")
             lines.append("|---|---|---|---|")
             for event in result["tests"]:
-                drop = "none" if event["drop"] is None else f"{event['drop']:g}"
+                drop = "none" if event.get("drop") is None else f"{event['drop']:g}"
                 lines.append(f"| {_without_text(event)} | {event['answer']} | {drop} | "
-                             f"{'yes' if event['clear'] else 'no'} |")
+                             f"{'yes' if _event_flag(event) else 'no'} |")
             lines.append("")
         if result["error"]:
             lines.append(f"Error: {result['error']}")
@@ -531,7 +540,7 @@ def tuning_drops(cases, results):
         holders = [note["name"] for note in case["notes"]
                    if note["name"] in result["notes_read"] and why_mod.holds(note["text"], fact)]
         for event in tests:
-            if event["drop"] is None:
+            if "only" in event or event["drop"] is None:
                 continue
             without = event["without"]
             if len(holders) == 1 and without == holders:
@@ -562,7 +571,11 @@ def print_tuning(cases, results):
         print(f"{case['id']} {case['question']}")
         print(f"  answer: {result['answer'] or '(no answer)'} ({result['seconds_answer']} s)")
         for event in result["tests"]:
-            drop = "none" if event["drop"] is None else f"{event['drop']:g}"
+            drop = "none" if event.get("drop") is None else f"{event['drop']:g}"
+            if "only" in event:
+                print(f"  with only {event['only'][0]}: says {event['answer']} "
+                      f"{'same' if event['same'] else 'different'}")
+                continue
             print(f"  without {_without_text(event)}: says {event['answer']} drop {drop} "
                   f"{'clear' if event['clear'] else 'not clear'}")
         print(f"  verdict: {result['verdict']} {result['marked']} ({result['seconds_test']} s)")
@@ -606,15 +619,34 @@ def machine_info():
 
 
 def main(argv):
-    args = argv[1:]
-    if args not in ([], ["tuning"], ["hard"]):
-        print("usage: python3 -m tests.measure [tuning] [hard]", file=sys.stderr)
-        return 2
-    tuning = args == ["tuning"]
-    hard = args == ["hard"]
-    name = "tuning.json" if tuning else "hard_cases.json" if hard else "cases.json"
-    cases = load(name)
-    model = model_mod.Model(model_mod.DEFAULT_MODEL)
+    parser = argparse.ArgumentParser(prog="python3 -m tests.measure")
+    parser.add_argument("mode", nargs="?", choices=("tuning", "hard"))
+    parser.add_argument("--api", metavar="URL")
+    parser.add_argument("--model", default=None)
+    args = parser.parse_args(argv[1:])
+    tuning = args.mode == "tuning"
+    hard = args.mode == "hard"
+    api = None
+    name = args.model
+    if args.api:
+        try:
+            api = model_mod.api_base(args.api)
+        except ValueError as e:
+            print(str(e), file=sys.stderr)
+            return 1
+        names = model_mod.list_models(api)
+        name, message, code = model_mod.resolve_model(names, name, api)
+        if message:
+            print(message, file=sys.stderr)
+            if code == 2:
+                for listed in names:
+                    print(listed, file=sys.stderr)
+            return code
+    elif name is None:
+        name = model_mod.DEFAULT_MODEL
+    case_file = "tuning.json" if tuning else "hard_cases.json" if hard else "cases.json"
+    cases = load(case_file)
+    model = model_mod.Model(name, api=api)
     model.start()
     try:
         if not model.ready.wait(120) or model.state != "ready":
@@ -626,11 +658,15 @@ def main(argv):
     if tuning:
         print_tuning(cases, results)
         return 0
+    info = machine_info()
+    if api is not None:
+        info["frugl"] = "a server on this computer"
     if hard:
         old = old_case_counts(read_results_md(), load("cases.json"))
-        text = render_hard(cases, results, machine_info(), datetime.date.today().isoformat(),
-                           model_mod.DEFAULT_MODEL, why_mod.LIMIT, old)
-        with open(os.path.join(ROOT, "results-hard.md"), "w", encoding="utf-8") as f:
+        text = render_hard(cases, results, info, datetime.date.today().isoformat(),
+                           name, why_mod.LIMIT, old)
+        output = "results-hard-api.md" if api is not None else "results-hard.md"
+        with open(os.path.join(ROOT, output), "w", encoding="utf-8") as f:
             f.write(text)
         summary = summarize_hard(cases, results)
         for key, value in summary["both"].items():
@@ -638,9 +674,10 @@ def main(argv):
         for item in summary["not_counted"]:
             print(f"not counted {item['id']}: {item['reason']}")
         return 0
-    text = render(cases, results, machine_info(), datetime.date.today().isoformat(),
-                  model_mod.DEFAULT_MODEL, why_mod.LIMIT, TUNING_NOTE)
-    with open(os.path.join(ROOT, "results.md"), "w", encoding="utf-8") as f:
+    text = render(cases, results, info, datetime.date.today().isoformat(),
+                  name, why_mod.LIMIT, TUNING_NOTE)
+    output = "results-api.md" if api is not None else "results.md"
+    with open(os.path.join(ROOT, output), "w", encoding="utf-8") as f:
         f.write(text)
     summary = summarize(cases, results)
     for key, value in summary.items():

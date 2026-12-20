@@ -36,6 +36,8 @@ For one question, with `notes` = the notes in the prompt:
 - For each note `n`, **from the last one in the prompt to the first**: ask again with all notes except `n`, in the same order and with no other note in its place. The last one first because the server then keeps most of the prompt and is faster.
 - **Drop of `n`:** how much less likely `first` becomes without `n`. The server gives the log probability of each token that it writes and of the 20 most likely ones in its place. Walk over both answers together. For each token that is the same add `first` minus `without`. At the first token that differs add `first` minus the log probability that the second answer gives to the token of `first`, or the lowest of the 20 if it is not among them. Then stop.
 - **Clear:** the drop is at least `LIMIT` and the answer changed. All words of both answers count in lower case, filler words too. When the words of one answer are the beginning of the words of the other one the answer did not change and the note is not clear whatever the drop is. The drop is still reported as measured. A next word that starts with a digit ("7" and "7:30") or is one of `and`, `or`, `but`, `no`, `not`, `except`, `until`, `to` is another fact, and an answer with no words counts as changed. It starts at 12 and is checked before the measured run, see "Test of the method".
+- **When more than one note is clear:** ask once for each clear note with only that note in the prompt. A note stays when the answer is still the same fact, so `answer_changed` is false. One stays: the verdict is `one` with that note. Two or more stay: `several` with those. None stays: `several` with all clear notes, as before. With a server without probabilities the fact is compared as in `_clear`. With only one clear note this step does not run, so the results in `results.md` stay as measured.
+- Each such question sends `{"only": [id], "answer": ..., "same": true or false}`. The card of that note shows "With only this note it says: ...". The final verdict decides which card is red. A server that fails in this step gives `unfinished`.
 
 **Do not use "the answer changed" for this.** In a test before this project 3 of 10 questions with an old and a new note also changed when an unrelated note was taken away. Their drops were small (at most 8). The drop of the real source was 16 or more.
 
@@ -63,8 +65,13 @@ For one question, with `notes` = the notes in the prompt:
 - **The first start downloads 4.1 GB.** The program says so and asks before it starts: "The AI is a download of 4.1 GB. It is kept for the next time. Go on? [y/N]". `--yes` skips the question. It does not ask when the model is in `~/.cache/frugl/hf` or a folder is given. It needs about 2.3 GB of memory.
 - The app starts `frugl serve MODEL --weights q8 --context 4096 --port 0 --stop-with-stdin`, on a Mac also with `--backend metal`. It reads the address from the line `serving ... at http://127.0.0.1:PORT/v1`. It keeps stdin open, so frugl stops when the app stops, also after a crash.
 - `--model NAME_OR_FOLDER` picks another model. The README says that only the default was tested.
-- `--api http://127.0.0.1:11434/v1 --model NAME` uses a server that runs already, such as Ollama. Only addresses on this computer are allowed. Use a model that does not think first, because 60 tokens leave no room for it.
-- A request: `messages`, `temperature` 0, `max_tokens` 60, `logprobs` true, `top_logprobs` 20.
+- `--api http://127.0.0.1:11434/v1 --model NAME` uses a server that runs already, such as Ollama. Only addresses on localhost and loopback are allowed. Redirects are not followed and no proxy is used. The default frugl model is never sent to another server. The question about the 4.1 GB download is never asked with `--api`.
+- With `--api` the app asks `GET base/models` at the start and reads the names in `data[].id`. A `--model` NAME is taken when the list has NAME or NAME + `:latest`, and the name is sent as the list has it. A 404 on `/models` goes on with the given name.
+- With no `--model` and exactly one model, that model is taken. More than one prints "Choose a model with --model. The server has these:" and the names one per line and ends with code 2. A `--model` that the list does not have prints the same and ends with code 2.
+- A server that gives no answer prints "Nothing answers at ADDRESS. Start the server and try again." and ends with code 1, with or without `--model`. An empty list prints "The server has no models. Get one first, for example with: ollama pull qwen3:1.7b" and ends with code 1.
+- A request through `--api` also sends `model` and `reasoning_effort` `"none"`, so a model that thinks answers at once. If the server answers 400 to a request with `reasoning_effort`, the app asks once again without it and leaves it out of later requests. The first answer waits up to 300 seconds, because a server loads the model at the first question. After that each answer waits up to 60 seconds. Through frugl each answer waits up to 60 seconds.
+- A request: `messages`, `temperature` 0, `max_tokens` 60, `logprobs` true, `top_logprobs` 20. Nothing changes through frugl.
+- When the server answers with an error text `{"error":{"message":...}}`, the page shows it after "The AI did not answer: " in place of "Ask again.", at most 200 characters, as text and never as HTML. Without a message the sentence stays as it is.
 - One question at a time. A second one waits.
 
 The prompt, word for word. It was chosen by a test, so do not improve it:
@@ -109,7 +116,7 @@ Python 3.9 standard library, `http.server`. It listens on 127.0.0.1, port 8500, 
 | `GET /`, `/page.js`, `/look.css` | | the page |
 | `GET /api/state` | | `{folder, notes: [{id, name, size}], pulled: [{id, name}], skipped: [{name, why}], model: {name, state, line}}` with `state` one of `starting`, `ready`, `broken` |
 | `POST /api/ask` | `{question}` | `{ask, answer, notes: [{id, name, text, cut}], seconds}` |
-| `POST /api/why` | `{ask}` | one JSON per line as it happens: `{without: [id], answer, drop, clear}` for each test, last `{verdict, notes: [id], weak, seconds}`. `weak` is true when there were no probabilities |
+| `POST /api/why` | `{ask}` | one JSON per line as it happens: `{without: [id], answer, drop, clear}` for each test, `{only: [id], answer, same}` when more than one note is clear, last `{verdict, notes: [id], weak, seconds}`. `weak` is true when there were no probabilities |
 | `POST /api/pull` | `{ask, notes: [id]}` | `{pulled: [{id, name}]}` |
 | `POST /api/back` | `{notes: [id]}` | `{notes: [{id, name}]}` |
 
@@ -139,7 +146,7 @@ The page never says "wrong note", "fixed" or "corrected". It says "Now it says".
 | frugl is missing | "Install frugl: brew install ambujone/tap/frugl" or use `--api`. The app ends before it opens a port |
 | the folder does not exist or has no notes | one sentence with the path. The app ends |
 | the model is still loading | "The AI is starting" and the last line of frugl. **Ask** waits |
-| the model stopped or takes over 60 seconds | "The AI did not answer. Ask again." frugl is started again once |
+| the model stopped or takes over 60 seconds (300 seconds for the first answer with `--api`) | "The AI did not answer. Ask again." frugl is started again once |
 | no note shares a word with the question | "No note is about this." The model is not asked |
 | a test fails in the middle | the tests that ended stay, the verdict is "The test did not finish" |
 | the page is closed during a test | the test stops at the next note |
@@ -165,7 +172,7 @@ All cases are made up, in the repo and committed **before** the first run of any
    - if not, and there is a gap, `LIMIT` becomes the middle of the gap
    - if there is no gap it stays 12 and `results.md` says so
    `LIMIT` is then committed. After that it does not change.
-2. **The 24 cases** in `tests/cases.json` run once: `python3 -m tests.measure` writes `results.md`. 10 with an old and a new note, 5 with only an old note, 5 where two notes say the same and 4 with nothing out of date. Other made-up clients than in the tuning cases.
+2. **The 24 cases** in `tests/cases.json` run once: `python3 -m tests.measure` writes `results.md`. 10 with an old and a new note, 5 with only an old note, 5 where two notes say the same and 4 with nothing out of date. Other made-up clients than in the tuning cases. With `--api URL --model NAME` the cases run through a server on this computer and the results go to `results-api.md` or `results-hard-api.md` in place of `results.md` or `results-hard.md`. The first lines name the model as given and say "through a server on this computer" with the address path left out.
 
 Each case names the notes that hold each fact and the right answer. Counted over the 24:
 

@@ -365,6 +365,11 @@ button:focus-visible {
   border-top-color: rgba(255, 255, 255, 0.3);
 }
 
+.card.culprit .only {
+  color: #ffffff;
+  border-top-color: rgba(255, 255, 255, 0.3);
+}
+
 .card.culprit button {
   background: #ffffff;
   color: var(--bg);
@@ -400,6 +405,14 @@ button:focus-visible {
 }
 
 .without {
+  margin: 1rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.only {
   margin: 1rem 0 0;
   padding-top: 0.75rem;
   border-top: 1px solid var(--line);

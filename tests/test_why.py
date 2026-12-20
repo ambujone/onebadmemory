@@ -250,10 +250,85 @@ class VerdictTest(unittest.TestCase):
         replies = [
             reply("x", top=[("320 euros", -15.1), ("x", -0.1)]),
             reply("y", top=[("320 euros", -25.1), ("y", -0.1)]),
+            reply("320 euros", -0.2),
+            reply("320 euros", -0.2),
+        ]
+        final, events, asked = run(cards, FIRST, replies)
+        self.assertEqual(final, {"verdict": "several", "notes": ["a", "b"], "weak": False})
+        self.assertEqual(final["notes"], ["a", "b"])
+        self.assertEqual(asked[2:], [["a"], ["b"]])
+        self.assertEqual(events[2], {"only": ["a"], "answer": "320 euros", "same": True})
+        self.assertEqual(events[3], {"only": ["b"], "answer": "320 euros", "same": True})
+
+    def test_several_one_stays_is_one(self):
+        cards = [card("a"), card("b")]
+        replies = [
+            reply("x", top=[("320 euros", -15.1), ("x", -0.1)]),
+            reply("y", top=[("320 euros", -25.1), ("y", -0.1)]),
+            reply("320 euros", -0.2),
+            reply("380 euros", -0.2),
+        ]
+        final, events, asked = run(cards, FIRST, replies)
+        self.assertEqual(final, {"verdict": "one", "notes": ["a"], "weak": False})
+        self.assertEqual(asked[2:], [["a"], ["b"]])
+        self.assertEqual(events[2], {"only": ["a"], "answer": "320 euros", "same": True})
+        self.assertEqual(events[3], {"only": ["b"], "answer": "380 euros", "same": False})
+
+    def test_several_none_stays_keeps_all_clear_notes(self):
+        cards = [card("a"), card("b")]
+        replies = [
+            reply("x", top=[("320 euros", -15.1), ("x", -0.1)]),
+            reply("y", top=[("320 euros", -25.1), ("y", -0.1)]),
+            reply("380 euros", -0.2),
+            reply("300 euros", -0.2),
         ]
         final, events, _ = run(cards, FIRST, replies)
         self.assertEqual(final, {"verdict": "several", "notes": ["a", "b"], "weak": False})
-        self.assertEqual(final["notes"], ["a", "b"])
+        self.assertIs(events[2]["same"], False)
+        self.assertIs(events[3]["same"], False)
+
+    def test_several_without_probabilities_uses_the_fact(self):
+        cards = [card("a"), card("b")]
+        replies = [weak("380 euros"), weak("380 euros"), weak("It is 320 euros"), weak("380 euros")]
+        final, events, asked = run(cards, weak("320 euros"), replies)
+        self.assertEqual(asked[2:], [["b"], ["a"]])
+        self.assertEqual(events[2], {"only": ["b"], "answer": "It is 320 euros", "same": True})
+        self.assertEqual(events[3], {"only": ["a"], "answer": "380 euros", "same": False})
+        self.assertEqual(final, {"verdict": "one", "notes": ["b"], "weak": True})
+
+    def test_several_step_that_fails_is_unfinished(self):
+        cards = [card("a"), card("b")]
+        replies = [
+            reply("x", top=[("320 euros", -15.1), ("x", -0.1)]),
+            reply("y", top=[("320 euros", -25.1), ("y", -0.1)]),
+            why.Failed(),
+        ]
+        final, events, _ = run(cards, FIRST, replies)
+        self.assertEqual(final, {"verdict": "unfinished", "notes": [], "weak": False})
+        self.assertEqual(len(events), 2)
+
+    def test_page_closed_stops_at_the_next_only_note(self):
+        cards = [card("a"), card("b")]
+        replies = [
+            reply("x", top=[("320 euros", -15.1), ("x", -0.1)]),
+            reply("y", top=[("320 euros", -25.1), ("y", -0.1)]),
+            reply("320 euros", -0.2),
+        ]
+        asked = []
+        events = []
+
+        def ask(rest):
+            asked.append([c["id"] for c in rest])
+            return replies.pop(0)
+
+        def send(event):
+            events.append(event)
+            return len(events) < 3
+
+        final = why.run(cards, QUESTION, FIRST, ask, send)
+        self.assertIsNone(final)
+        self.assertEqual(asked[2:], [["a"]])
+        self.assertEqual(len(events), 3)
 
     def test_order_is_last_note_to_first(self):
         cards = [card("a"), card("b"), card("c")]
@@ -408,3 +483,14 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(final["verdict"], "one")
         final, events, _ = run(cards, FIRST, [below, below], limit=12)
         self.assertIs(events[0]["clear"], False)
+
+    def test_one_clear_note_adds_no_only_question(self):
+        cards = [card("a"), card("b")]
+        replies = [
+            reply("x", top=[("320 euros", -15.1), ("x", -0.1)]),
+            reply("320 euros", -0.2),
+        ]
+        final, events, asked = run(cards, FIRST, replies)
+        self.assertEqual(final, {"verdict": "one", "notes": ["b"], "weak": False})
+        self.assertEqual(asked, [["a"], ["b"]])
+        self.assertTrue(all("without" in event for event in events))

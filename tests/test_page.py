@@ -49,6 +49,7 @@ function makeCard(id) {
   card.dataset = {id: id, state: "done"};
   card.querySelector(".card-label").hidden = true;
   card.querySelector(".card-pull").hidden = true;
+  card.querySelector(".only").hidden = true;
   cards.push(card);
   return card;
 }
@@ -68,6 +69,8 @@ const sandbox = {
   window: { matchMedia: () => ({ matches: true }) },
   setTimeout: (fn, ms) => { timers.push({fn: fn, ms: ms}); return timers.length; },
   clearTimeout: () => {},
+  TextEncoder: TextEncoder,
+  TextDecoder: TextDecoder,
   fetch: (url, opts) => { fetchLog.push(url); return fetchImpl(url, opts); },
   console: console,
 };
@@ -107,6 +110,80 @@ class PageTest(unittest.TestCase):
         out = (done.stdout + done.stderr).strip()
         self.assertEqual(done.returncode, 0, out)
         self.assertIn("PASS", out)
+
+    def test_server_error_text_is_shown_as_text(self):
+        self.run_page(SHOW_RESULT + r'''
+sandbox.__page.showResult(
+    {ask: 0, answer: "The AI did not answer: <b>bad</b> & more", notes: []}, "q");
+const answer = byId("answer");
+check("the server error text is shown as text",
+      answer.textContent === "The AI did not answer: <b>bad</b> & more",
+      "the answer line says " + JSON.stringify(answer.textContent));
+check("the server error text is shown as a message",
+      answer.className === "answer message", "the answer class is " + answer.className);
+''')
+
+    def test_only_lines_show_on_their_cards_and_the_verdict_marks_the_red_one(self):
+        self.run_page(r'''
+await sandbox.__page.refresh();
+const a = makeCard("a.txt");
+const b = makeCard("b.txt");
+sandbox.__page.showResult(
+    {ask: 1, answer: "320 euros",
+     notes: [{id: "a.txt", name: "a.txt", text: "old rate", cut: false},
+             {id: "b.txt", name: "b.txt", text: "cake boxes", cut: false}]},
+    "What is my day rate at Quernby Bakery?");
+const lines = [
+  JSON.stringify({without: ["b.txt"], answer: "320 euros", drop: 0.1, clear: false}),
+  JSON.stringify({without: ["a.txt"], answer: "380 euros", drop: 20, clear: true}),
+  JSON.stringify({only: ["a.txt"], answer: "320 euros", same: true}),
+];
+let release;
+const gate = new Promise(r => { release = r; });
+let index = 0;
+let verdictSent = false;
+const encoder = new TextEncoder();
+const reader = {
+  read: async () => {
+    if (index < lines.length) {
+      return {done: false, value: encoder.encode(lines[index++] + "\n")};
+    }
+    if (!verdictSent) {
+      await gate;
+      verdictSent = true;
+      return {done: false, value: encoder.encode(
+          JSON.stringify({verdict: "one", notes: ["a.txt"], weak: false}) + "\n")};
+    }
+    return {done: true};
+  },
+};
+fetchImpl = (url) => url === "/api/why"
+    ? Promise.resolve({ok: true, body: {getReader: () => reader}})
+    : parked();
+const running = sandbox.__page.runWhy();
+await new Promise(done => setTimeout(done, 20));
+const onlyA = a.querySelector(".only");
+check("the card says what it says with only this note",
+      onlyA.hidden === false
+      && onlyA.children.some(child => child.textContent === "320 euros"),
+      "the only line is hidden or has no answer");
+const onlyB = b.querySelector(".only");
+check("the other card has no only line yet", onlyB.hidden === true, "it is shown early");
+check("no card looks like the final answer while the test runs",
+      a.querySelector(".card-label").hidden === true
+      && b.querySelector(".card-label").hidden === true
+      && a.querySelector(".card-pull").hidden === true
+      && b.querySelector(".card-pull").hidden === true,
+      "a card is marked before the verdict");
+release();
+await running;
+check("the verdict marks the red card",
+      a.querySelector(".card-label").hidden === false
+      && a.querySelector(".card-label").textContent === "This note made it say that. Is it out of date?",
+      "the red label says " + JSON.stringify(a.querySelector(".card-label").textContent));
+check("the other card stays unmarked", b.querySelector(".card-label").hidden === true,
+      "the other card is marked");
+''')
 
     def test_second_click_on_pull_it_out_sends_no_second_move(self):
         self.run_page(SHOW_RESULT + r'''

@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import os
 import re
@@ -146,6 +148,19 @@ class MeasureTest(unittest.TestCase):
         info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2", "frugl": "frugl 0.5.10"}
         text = measure.render([OLD_NEW], [result], info, "2026-12-19", "Qwen/Qwen3-1.7B", 12, "")
         self.assertIn("| 1 note in 1 of 1 cases |", text)
+
+    def test_only_events_show_in_results_and_are_ignored_by_tuning(self):
+        result = measure.run_case(fake_complete, OLD_NEW)
+        result["tests"] = [{"only": ["old.txt"], "answer": "65 pounds", "same": True}]
+        info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2", "frugl": "frugl 0.5.10"}
+        text = measure.render([OLD_NEW], [result], info, "2026-12-19", "Qwen/Qwen3-1.7B", 12, "")
+        self.assertIn("only old.txt", text)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            measure.print_tuning([OLD_NEW], [result])
+        self.assertIn("with only old.txt: says 65 pounds same", out.getvalue())
+        source, other = measure.tuning_drops([OLD_NEW], [result])
+        self.assertEqual((source, other), ([], []))
 
     def test_tuning_drops_split_source_and_other(self):
         result = measure.run_case(fake_complete, OLD_NEW)
@@ -422,6 +437,14 @@ class HardMeasureTest(unittest.TestCase):
         self.assertEqual(summary["not_counted"],
                          [{"id": "h09", "reason": "no answer word was in the answer"}])
 
+    def test_render_hard_with_only_events(self):
+        info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2.0", "frugl": "frugl 0.5.10"}
+        old = {"total": 24, "one_holder": 19, "program_right": 17}
+        result = hard_result(HARD_YES, "No.", marked=["new.md"])
+        result["tests"] = [{"only": ["new.md"], "answer": "No.", "same": True}]
+        text = measure.render_hard([HARD_YES], [result], info, "2026-12-20", "mymodel", 12, old)
+        self.assertIn("only new.md", text)
+
     def test_render_hard(self):
         info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2.0", "frugl": "frugl 0.5.10"}
         old = {"total": 24, "one_holder": 19, "program_right": 17}
@@ -607,3 +630,118 @@ class HardMeasureTest(unittest.TestCase):
         self.assertEqual(counts["total"], 24)
         self.assertLessEqual(counts["program_right"], counts["one_holder"])
         self.assertLessEqual(counts["one_holder"], 24)
+
+
+class MeasureMainTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.calls = []
+
+    def run_main(self, argv, models=None):
+        calls = self.calls
+        tmp = self.tmp
+
+        class FakeModel:
+            def __init__(self, name, api=None, **kwargs):
+                self.name = name
+                self.state = "ready"
+                self.line = ""
+                self.ready = mock.Mock()
+                self.ready.wait.return_value = True
+                calls.append((name, api))
+
+            def start(self):
+                pass
+
+            def stop(self):
+                pass
+
+            def complete(self, messages):
+                return fake_complete(messages)
+
+        def fake_load(name):
+            if name == "hard_cases.json":
+                return [HARD_YES]
+            return [OLD_NEW]
+
+        info = {"chip": "Apple M4", "memory": "16 GB", "macos": "27.2", "frugl": "frugl 0.5.10"}
+        err = io.StringIO()
+        out = io.StringIO()
+        with mock.patch.object(measure, "ROOT", tmp), \
+                mock.patch.object(measure, "load", side_effect=fake_load), \
+                mock.patch.object(measure, "machine_info", return_value=info), \
+                mock.patch.object(measure, "old_case_counts",
+                                  return_value={"total": 24, "one_holder": 19, "program_right": 17}), \
+                mock.patch.object(measure, "read_results_md", return_value=""), \
+                mock.patch.object(measure.model_mod, "Model", FakeModel), \
+                mock.patch.object(measure.model_mod, "list_models", return_value=models), \
+                contextlib.redirect_stderr(err), contextlib.redirect_stdout(out):
+            code = measure.main(["measure"] + argv)
+        return code, err.getvalue(), out.getvalue()
+
+    def read(self, name):
+        with open(os.path.join(self.tmp, name), encoding="utf-8") as f:
+            return f.read()
+
+    def test_hard_with_api_writes_results_hard_api(self):
+        code, err, _ = self.run_main(
+            ["hard", "--api", "http://127.0.0.1:11434/v1", "--model", "mymodel"],
+            models=["mymodel"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.calls, [("mymodel", "http://127.0.0.1:11434/v1")])
+        text = self.read("results-hard-api.md")
+        self.assertTrue(text.startswith("# Results of the hard cases"))
+        self.assertIn("Model mymodel through a server on this computer.", text)
+        self.assertNotIn("11434", text)
+        self.assertNotIn("/v1", text)
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "results-hard.md")))
+
+    def test_default_with_api_takes_the_model_from_the_server(self):
+        code, err, _ = self.run_main(
+            ["--api", "http://127.0.0.1:11434/v1"], models=["picked"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.calls, [("picked", "http://127.0.0.1:11434/v1")])
+        text = self.read("results-api.md")
+        self.assertIn("Model picked through a server on this computer.", text)
+        self.assertNotIn("11434", text)
+
+    def test_api_with_more_than_one_model_lists_the_names_and_ends_with_2(self):
+        code, err, _ = self.run_main(
+            ["hard", "--api", "http://127.0.0.1:11434/v1"], models=["a", "b"])
+        self.assertEqual(code, 2)
+        lines = err.splitlines()
+        self.assertEqual(len(lines), 3)
+        self.assertIn("--model", lines[0])
+        self.assertEqual(lines[1:], ["a", "b"])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "results-hard-api.md")))
+
+    def test_api_with_no_model_ends_with_one_sentence(self):
+        code, err, _ = self.run_main(
+            ["--api", "http://127.0.0.1:11434/v1"], models=[])
+        self.assertEqual(code, 1)
+        self.assertEqual(err, model.NO_MODELS + "\n")
+
+    def test_api_with_model_and_no_answer_ends_with_one_sentence(self):
+        url = "http://127.0.0.1:11434/v1"
+        code, err, _ = self.run_main(["hard", "--api", url, "--model", "llama3.2"],
+                                     models=None)
+        self.assertEqual(code, 1)
+        self.assertEqual(err, f"Nothing answers at {url}. Start the server and try again.\n")
+        self.assertEqual(self.calls, [])
+
+    def test_api_takes_the_name_with_latest(self):
+        code, err, _ = self.run_main(
+            ["hard", "--api", "http://127.0.0.1:11434/v1", "--model", "llama3.2"],
+            models=["llama3.2:latest"])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.calls, [("llama3.2:latest", "http://127.0.0.1:11434/v1")])
+        text = self.read("results-hard-api.md")
+        self.assertIn("Model llama3.2:latest through a server on this computer.", text)
+
+    def test_hard_with_model_without_api_uses_frugl(self):
+        code, err, _ = self.run_main(["hard", "--model", "other"], models=None)
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.calls, [("other", None)])
+        text = self.read("results-hard.md")
+        self.assertIn("Model other through frugl 0.5.10.", text)

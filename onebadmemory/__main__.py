@@ -20,7 +20,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="python3 -m onebadmemory")
     parser.add_argument("folder", nargs="?", help="folder with your notes")
     parser.add_argument("--demo", action="store_true", help="use a fresh copy of the demo notes")
-    parser.add_argument("--model", default=model.DEFAULT_MODEL, help="model name or folder")
+    parser.add_argument("--model", default=None, help="model name or folder")
     parser.add_argument("--api", metavar="URL", help="use a model server that runs already, such as Ollama")
     parser.add_argument("--yes", action="store_true", help="do not ask before the download")
     args = parser.parse_args(argv)
@@ -42,17 +42,28 @@ def main(argv=None):
         return 1
 
     api = None
+    name = args.model
     if args.api:
         try:
             api = model.api_base(args.api)
         except ValueError as e:
             print(str(e), file=sys.stderr)
             return 1
+        names = model.list_models(api)
+        name, message, code = model.resolve_model(names, name, api)
+        if message:
+            print(message, file=sys.stderr)
+            if code == 2:
+                for listed in names:
+                    print(listed, file=sys.stderr)
+            return code
     else:
+        if name is None:
+            name = model.DEFAULT_MODEL
         if not model.find_frugl():
             print("Install frugl: brew install ambujone/tap/frugl or use --api.", file=sys.stderr)
             return 1
-        if not args.yes and not model.is_cached(args.model):
+        if not args.yes and not model.is_cached(name):
             try:
                 answer = input(model.DOWNLOAD_QUESTION)
             except (EOFError, KeyboardInterrupt):
@@ -60,7 +71,7 @@ def main(argv=None):
             if answer.strip().lower() not in ("y", "yes"):
                 return 1
 
-    m = model.Model(args.model, api=api)
+    m = model.Model(name, api=api)
     m.start()
     try:
         httpd = server.make_server(folder, m, demo=args.demo)

@@ -103,6 +103,12 @@ def _clear(first, reply, weak, limit, question):
     return value, value >= limit and answer_changed(first["answer"], reply["answer"])
 
 
+def same_fact(first, reply, weak, question):
+    if weak:
+        return weak_fact(reply["answer"], question) == weak_fact(first["answer"], question)
+    return not answer_changed(first["answer"], reply["answer"])
+
+
 def run(cards, question, first, ask, send, limit=LIMIT):
     """Run the tests for one answer. cards are in prompt order. ask(cards)
     returns a reply or raises Failed. send(event) returns False when the page
@@ -128,6 +134,23 @@ def run(cards, question, first, ask, send, limit=LIMIT):
         return {"verdict": "one", "notes": [clear[0][1]], "weak": weak}
     if len(clear) > 1:
         clear.sort(key=lambda item: -item[0])
+        by_id = {card["id"]: card for card in cards}
+        stay = []
+        for _, note_id in clear:
+            try:
+                reply = ask([by_id[note_id]])
+            except Failed:
+                return {"verdict": "unfinished", "notes": [], "weak": weak}
+            same = same_fact(first, reply, weak, question)
+            event = {"only": [note_id], "answer": reply["answer"], "same": same}
+            if send(event) is False:
+                return None
+            if same:
+                stay.append(note_id)
+        if len(stay) == 1:
+            return {"verdict": "one", "notes": stay, "weak": weak}
+        if len(stay) > 1:
+            return {"verdict": "several", "notes": stay, "weak": weak}
         return {"verdict": "several", "notes": [note_id for _, note_id in clear], "weak": weak}
     holders = [card["id"] for card in cards if holds(card["text"], fact(first_answer, question))]
     if len(holders) >= 2:

@@ -14,6 +14,7 @@ import unittest
 from urllib.parse import urlsplit
 
 from onebadmemory import __main__ as cli
+from onebadmemory import model
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STANDIN = os.path.join(ROOT, "tests", "standin.py")
@@ -225,3 +226,167 @@ class CliTest(unittest.TestCase):
         port = urlsplit(line).port
         _, data = self.get(port, "/api/state")
         self.assertEqual(json.loads(data)["model"]["name"], self.home)
+
+    def api_server(self, **ctl):
+        self.api_count = getattr(self, "api_count", 0) + 1
+        ctl_path = os.path.join(self.tmp, f"api-ctl-{self.api_count}.json")
+        log = os.path.join(self.tmp, f"api-log-{self.api_count}")
+        with open(ctl_path, "w", encoding="utf-8") as f:
+            json.dump(ctl, f)
+        env = dict(os.environ, STANDIN_CTL=ctl_path, STANDIN_LOG=log)
+        proc = subprocess.Popen(
+            [sys.executable, STANDIN, "serve", "any", "--port", "0"],
+            env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+        )
+
+        def stop():
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait(timeout=5)
+            proc.stdout.close()
+            proc.stderr.close()
+
+        self.addCleanup(stop)
+        line = proc.stdout.readline().strip()
+        return {"url": line[line.find("http://"):], "log": log, "ctl": ctl_path}
+
+    def api_log(self, path):
+        if not os.path.exists(path):
+            return []
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+
+    def closed_url(self):
+        import socket
+        sock = socket.socket()
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+        sock.close()
+        return f"http://127.0.0.1:{port}/v1"
+
+    def test_api_with_one_model_takes_it(self):
+        api = self.api_server(models=["llama3.2"], answer="320 euros")
+        proc, line = self.start_cli(["--demo", "--api", api["url"]])
+        self.assertTrue(line.startswith("http://127.0.0.1:"))
+        port = urlsplit(line).port
+        _, data = self.get(port, "/api/state")
+        self.assertEqual(json.loads(data)["model"],
+                         {"name": "llama3.2", "state": "ready", "line": ""})
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request("POST", "/api/ask", json.dumps({"question": QUESTION}),
+                     {"Content-Type": "application/json"})
+        res = conn.getresponse()
+        reply = json.loads(res.read())
+        conn.close()
+        self.assertEqual(res.status, 200)
+        self.assertEqual(reply["answer"], "320 euros")
+        log = self.api_log(api["log"])
+        self.assertNotIn(model.DEFAULT_MODEL, log)
+        self.assertIn('"model": "llama3.2"', log)
+        self.assertIn('"reasoning_effort": "none"', log)
+
+    def test_api_with_more_than_one_model_lists_the_names_and_ends_with_2(self):
+        api = self.api_server(models=["llama3.2", "qwen2.5"])
+        result = self.run_cli(["--demo", "--api", api["url"]])
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        lines = result.stderr.splitlines()
+        self.assertEqual(lines, ["Choose a model with --model. The server has these:",
+                                 "llama3.2", "qwen2.5"])
+
+    def test_api_with_a_model_not_in_the_list_lists_the_names_and_ends_with_2(self):
+        api = self.api_server(models=["llama3.2", "qwen2.5"])
+        result = self.run_cli(["--demo", "--api", api["url"], "--model", "other"])
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(result.stdout, "")
+        lines = result.stderr.splitlines()
+        self.assertEqual(lines, ["Choose a model with --model. The server has these:",
+                                 "llama3.2", "qwen2.5"])
+
+    def test_api_takes_the_name_with_latest_and_sends_it_as_listed(self):
+        api = self.api_server(models=["llama3.2:latest", "other"], answer="320 euros")
+        proc, line = self.start_cli(["--demo", "--api", api["url"], "--model", "llama3.2"])
+        self.assertTrue(line.startswith("http://127.0.0.1:"))
+        port = urlsplit(line).port
+        _, data = self.get(port, "/api/state")
+        self.assertEqual(json.loads(data)["model"]["name"], "llama3.2:latest")
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request("POST", "/api/ask", json.dumps({"question": QUESTION}),
+                     {"Content-Type": "application/json"})
+        res = conn.getresponse()
+        res.read()
+        conn.close()
+        log = self.api_log(api["log"])
+        self.assertIn('"model": "llama3.2:latest"', log)
+        self.assertNotIn('"model": "llama3.2"', log)
+
+    def test_api_with_no_model_on_the_server_ends_with_one_sentence(self):
+        api = self.api_server(models=[])
+        result = self.run_cli(["--demo", "--api", api["url"]])
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr,
+                         "The server has no models. Get one first, for example with:"
+                         " ollama pull qwen3:1.7b\n")
+        with_model = self.run_cli(["--demo", "--api", api["url"], "--model", "llama3.2"])
+        self.assertEqual(with_model.returncode, 1)
+        self.assertEqual(with_model.stderr, result.stderr)
+
+    def test_api_with_no_answer_from_the_server_ends_with_one_sentence(self):
+        url = self.closed_url()
+        result = self.run_cli(["--demo", "--api", url])
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr,
+                         f"Nothing answers at {url}. Start the server and try again.\n")
+        with_model = self.run_cli(["--demo", "--api", url, "--model", "llama3.2"])
+        self.assertEqual(with_model.returncode, 1)
+        self.assertEqual(with_model.stdout, "")
+        self.assertEqual(with_model.stderr, result.stderr)
+
+    def test_api_with_404_models_and_no_model_ends_with_one_sentence(self):
+        api = self.api_server(models_status=404)
+        result = self.run_cli(["--demo", "--api", api["url"]])
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr,
+                         "The server has no models. Get one first, for example with:"
+                         " ollama pull qwen3:1.7b\n")
+
+    def test_api_with_404_models_goes_on_with_the_given_model(self):
+        api = self.api_server(models_status=404)
+        proc, line = self.start_cli(["--demo", "--api", api["url"], "--model", "mymodel"])
+        self.assertTrue(line.startswith("http://127.0.0.1:"))
+        port = urlsplit(line).port
+        _, data = self.get(port, "/api/state")
+        self.assertEqual(json.loads(data)["model"]["name"], "mymodel")
+
+    def test_api_never_asks_about_the_download(self):
+        from unittest import mock
+        from onebadmemory import server
+        api = self.api_server(models=["llama3.2"])
+        err = io.StringIO()
+        with mock.patch.dict(os.environ, {"HOME": self.home, "PATH": self.bindir}), \
+                mock.patch("builtins.input", side_effect=AssertionError("asked about the download")), \
+                mock.patch.object(server, "make_server", side_effect=OSError("No free port")), \
+                contextlib.redirect_stderr(err):
+            code = cli.main(["--demo", "--api", api["url"]])
+        self.assertEqual(code, 1)
+        self.assertEqual(err.getvalue(), "No free port between 8500 and 8599 on this computer.\n")
+
+    def test_api_shows_the_error_text_from_the_server(self):
+        api = self.api_server(models=["llama3.2"],
+                              replies=[{"status": 400, "error": "model is required"},
+                                       {"status": 400, "error": "model is required"}])
+        proc, line = self.start_cli(["--demo", "--api", api["url"]])
+        self.assertTrue(line.startswith("http://127.0.0.1:"))
+        port = urlsplit(line).port
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        conn.request("POST", "/api/ask", json.dumps({"question": QUESTION}),
+                     {"Content-Type": "application/json"})
+        res = conn.getresponse()
+        reply = json.loads(res.read())
+        conn.close()
+        self.assertEqual(res.status, 200)
+        self.assertEqual(reply["answer"], "The AI did not answer: model is required")
+        self.assertEqual(reply["notes"], [])

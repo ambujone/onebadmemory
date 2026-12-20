@@ -51,8 +51,26 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def send_json(self, status, obj):
+        data = json.dumps(obj).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self):
         log(os.environ.get("STANDIN_LOG"), json.dumps({"method": "GET", "path": self.path}))
+        ctl = control()
+        if self.path.rstrip("/").endswith("/models"):
+            if ctl.get("models_status"):
+                self.send_json(ctl["models_status"], {"error": {"message": "not found"}})
+                return
+            if "models" in ctl:
+                self.send_json(200, {"data": [{"id": name} for name in ctl["models"]]})
+                return
+            self.send_json(404, {"error": {"message": "not found"}})
+            return
         data = json.dumps({"choices": [{
             "message": {"role": "assistant", "content": "stolen"},
             "logprobs": None,
@@ -68,6 +86,14 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         log(os.environ.get("STANDIN_LOG"), body.decode("utf-8"))
         ctl = control()
+        if ctl.get("reject_reasoning_effort"):
+            try:
+                sent = json.loads(body)
+            except ValueError:
+                sent = {}
+            if isinstance(sent, dict) and "reasoning_effort" in sent:
+                self.send_json(400, {"error": {"message": "reasoning_effort is not supported"}})
+                return
         redirect = ctl.get("redirect")
         if redirect:
             self.send_response(302)
@@ -88,6 +114,10 @@ class Handler(BaseHTTPRequestHandler):
             os._exit(1)
         if spec is not None and spec.get("delay"):
             time.sleep(spec["delay"])
+        if spec is not None and spec.get("status"):
+            error = spec.get("error")
+            self.send_json(spec["status"], {"error": {"message": error} if error is not None else {}})
+            return
         if spec is not None:
             answer = spec.get("answer", "")
             content = spec["logprobs"] if "logprobs" in spec else make_logprobs(answer)

@@ -25,7 +25,7 @@ With your own notes:
 
 For a server that runs here, such as Ollama:
 
-    python3 -m onebadmemory ~/notes --api http://localhost:11434/v1
+    python3 -m onebadmemory ~/notes --api http://localhost:11434/v1 --model NAME
 
 Only addresses on this computer work. Ollama was not tried.
 
