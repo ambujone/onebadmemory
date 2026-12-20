@@ -21,6 +21,8 @@ Each case names one answer word for the old answer and one for the new. A case i
 
 Every case was counted.
 
+The count of the right answer after the pull compares whole sentences. Read by the answer word it was right in l01, l04 and l06.
+
 ## Threshold
 
 LIMIT is 12.
